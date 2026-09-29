@@ -164,32 +164,6 @@ There are no tests yet. `npm test` currently fails because the placeholder packa
 
 > Never commit real keys. `.env` files are git-ignored.
 
-## API overview
-
-### Available today
-
-Called directly on each service (there's no gateway yet):
-
-| Method | Endpoint                        | Response                                   |
-|--------|---------------------------------|--------------------------------------------|
-| GET    | `localhost:3001/health`         | `{ "status": "ok", "service": "user" }`    |
-| GET    | `localhost:3002/health`         | `{ "status": "ok", "service": "product" }` |
-| GET    | `localhost:3003/health`         | `{ "status": "ok", "service": "order" }`   |
-
-### Planned (through the gateway at `localhost:8080/api`)
-
-| Method | Endpoint             | Service | Auth             |
-|--------|----------------------|---------|------------------|
-| GET    | `/users/me`          | User    | Yes              |
-| GET    | `/users/me/flags`    | User    | Yes              |
-| GET    | `/products`          | Product | No               |
-| GET    | `/products/:id`      | Product | No               |
-| POST   | `/orders/checkout`   | Order   | Yes              |
-| GET    | `/orders`            | Order   | Yes              |
-| GET    | `/orders/:id`        | Order   | Yes              |
-
-`POST /orders/checkout` will return `{ orderId, checkoutUrl }`, and the web app redirects the browser to `checkoutUrl`.
-
 ## Feature flags (planned)
 
 - **Definitions:** `packages/flags` will hold typed flag definitions, plus:
