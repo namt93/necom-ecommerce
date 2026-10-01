@@ -73,7 +73,7 @@ Stripe → Order service
 | Frontend        | React + TypeScript + Vite                              | ✅ In use  |
 | Linting / format | ESLint (flat config, typescript-eslint) + Prettier    | ✅ In use  |
 | Gateway         | NGINX                                                  | 📝 Planned |
-| Database        | PostgreSQL (ORM not chosen yet)                        | 📝 Planned |
+| Database        | PostgreSQL (Sequelize)                        | 📝 Planned |
 | Payments        | Stripe Checkout + webhooks                             | 📝 Planned |
 | Local environment | Docker Compose                                       | 📝 Planned |
 | Infrastructure  | Terraform                                              | 📝 Planned |
