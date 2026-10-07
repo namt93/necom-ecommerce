@@ -1,7 +1,7 @@
 {
   "name": "ecommerce",
   "version": "1.0.0",
-  "description": "Side-project e-commerce app built as a small microservice monorepo: Express + TypeScript services and a React + Vite storefront.",
+  "description": "Necom: a side-project e-commerce app built as a small microservice monorepo: Express + TypeScript services and a React + Vite storefront.",
   "scripts": {
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",

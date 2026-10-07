@@ -1,6 +1,6 @@
-# Ecommerce Microservices
+# Necom
 
-A side-project e-commerce app built as a small microservice monorepo: three Express + TypeScript services and a React storefront. The plan is to add an API gateway, PostgreSQL, and Stripe payments.
+Necom is a side-project e-commerce app built as a small microservice monorepo: three Express + TypeScript services and a React storefront. The plan is to add an API gateway, PostgreSQL, and Stripe payments.
 
 > **Status:** 🚧 Work in progress. The monorepo, the service skeletons (health checks only) and the web scaffold exist. Everything else in this README is **planned**.
 

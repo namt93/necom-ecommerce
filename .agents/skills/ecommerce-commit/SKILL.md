@@ -1,0 +1,139 @@
+---
+name: ecommerce-commit
+description: Git commit and pull request workflow for this repo, using conventional commits with a service scope (`feat(product): ...`). Use when committing, creating branches, pushing, opening pull requests with `gh`, or recovering from committing on the wrong branch.
+---
+
+# Commit and pull request workflow
+
+- `main` is the default and protected branch. Work on feature branches and merge through a pull request.
+- There is no pre-commit hook and no CI. Run the checks by hand before every commit.
+- Never commit or push unless the user asks.
+
+## 1. Commit types
+
+| Type | Use for |
+|---|---|
+| feat | a new feature |
+| fix | a bug fix |
+| chore | maintenance, config, cleanup |
+| docs | documentation only |
+| refactor | a code change with no new feature and no fix |
+| test | adding or updating tests |
+| perf | a performance improvement |
+| build | build system changes |
+
+Dependency upgrades use `chore(deps): ...`.
+
+## 2. Message format
+
+`<type>(<scope>): <description>`
+
+- Scopes: `user`, `product`, `order`, `web`, `shared`, `flags`, `gateway`, `infra`, `config`, `deps`.
+- A change that spans several scopes uses the main one. Repo-wide changes leave the scope out.
+- First line under 70 characters, imperative mood ("add", not "added"), lowercase after the colon, no trailing period.
+- The body is optional. It says what changed and why, not how.
+- Never add "Co-Authored-By" lines.
+
+```
+feat(product): add list products endpoint
+fix(order): ignore duplicate stripe webhook events
+chore(deps): upgrade vite to 8.3
+docs: update README setup steps
+```
+
+## 3. Workflow
+
+**1. Check the branch.** If it is `main`, create a feature branch named `<type>/<short-kebab-name>`.
+
+```bash
+git branch --show-current
+git switch -c feat/product-catalog
+```
+
+**2. Check the identity.** Stop and tell the user if either is wrong.
+
+```bash
+git config user.email
+git remote -v
+```
+
+- `user.email` must be the personal account's email, not a work email.
+- Both remotes must be `git@github.com:namt93/ecommerce.git`.
+
+**3. Run the checks.** Fix failures before committing. Never commit failing code without saying so.
+
+```bash
+npm run type-check
+npm run lint
+```
+
+Also run `npm test` once tests exist. For `web/` changes, also run `npm run build`.
+
+**4. Stage specific files.** Never `git add .`. Commit `package-lock.json` together with any dependency change.
+
+```bash
+git add services/product/src/modules/product/product.routes.ts
+git status
+git diff --staged
+```
+
+**5. Commit** with a heredoc message.
+
+```bash
+git commit -m "$(cat <<'EOF'
+feat(product): add list products endpoint
+
+Return a paginated list so the storefront can render the catalog.
+EOF
+)"
+```
+
+**6. Push.**
+
+```bash
+git push -u origin feat/product-catalog
+```
+
+**7. Create the pull request.** `gh` defaults to a different account on this machine, so check it first.
+
+```bash
+gh auth status
+gh auth switch -u namt93
+```
+
+Only switch if the active account is not `namt93`, and switch back afterwards.
+
+```bash
+gh pr create --base main --title "feat(product): add list products endpoint" --body "$(cat <<'EOF'
+## Summary
+- Add `GET /products` with pagination
+- Add product list repository query
+
+## Test plan
+- [ ] `curl http://localhost:3002/products?page=1` returns a paginated list
+- [ ] The product list page renders the items
+EOF
+)"
+```
+
+The title follows the same conventional format as commits.
+
+## 4. Never commit
+
+- `.env` and `.env.*` (except `.env.example`)
+- `node_modules/`, `dist/`, `coverage/`
+- `.terraform/`, `*.tfstate`, `*.tfvars`
+- Stripe keys (`sk_test_`, `sk_live_`, `whsec_`), JWT secrets, real customer data
+- Anything copied from another company's private repositories
+- `.claude/settings.local.json`
+
+If a staged diff contains something that looks like a secret, stop and ask.
+
+## 5. Safety rules
+
+- Never commit directly to `main`.
+- Never `git push --force` to `main`. On your own feature branch, use `--force-with-lease` only, and only when the user asks.
+- Never use `--no-verify`.
+- Never run `git reset --hard`, `git checkout .`, `git clean` or `git stash drop` without the user's confirmation.
+- Never `git commit --amend` after pushing.
+- Never commit or push unless the user asks.
