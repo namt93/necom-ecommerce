@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: necom-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_SUPERUSER_USERNAME:?set DB_SUPERUSER_USERNAME in .env}
+      POSTGRES_PASSWORD: ${DB_SUPERUSER_PASSWORD:?set DB_SUPERUSER_PASSWORD in .env}
+      USER_DB_USERNAME: ${USER_DB_USERNAME:?set USER_DB_USERNAME in .env}
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:?set USER_DB_PASSWORD in .env}
+      PRODUCT_DB_USERNAME: ${PRODUCT_DB_USERNAME:?set PRODUCT_DB_USERNAME in .env}
+      PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD:?set PRODUCT_DB_PASSWORD in .env}
+      ORDER_DB_USERNAME: ${ORDER_DB_USERNAME:?set ORDER_DB_USERNAME in .env}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?set ORDER_DB_PASSWORD in .env}
+    ports:
+      - '${DB_PORT:-6001}:5432'
+    volumes:
+      - necom_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  necom_pgdata:
