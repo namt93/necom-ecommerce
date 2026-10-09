@@ -1,12 +1,15 @@
 import express from 'express';
+import { config } from './config.js';
+import { connectDb } from './db.js';
 
 const app = express();
-const port = Number(process.env.PORT ?? 3003);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', service: 'order' });
 });
 
-app.listen(port, () => {
-  console.log('order service listening on ' + port);
+await connectDb();
+
+app.listen(config.port, () => {
+  console.log('order service listening on ' + config.port);
 });

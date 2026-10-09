@@ -110,7 +110,7 @@ gh pr create --base main --title "feat(product): add list products endpoint" --b
 - Add product list repository query
 
 ## Test plan
-- [ ] `curl http://localhost:3002/products?page=1` returns a paginated list
+- [ ] `curl http://localhost:3012/products?page=1` returns a paginated list
 - [ ] The product list page renders the items
 EOF
 )"

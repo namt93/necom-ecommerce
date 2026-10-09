@@ -30,10 +30,11 @@ AI-agnostic guidance for working in this repository.
 
 - Monorepo with npm workspaces: `packages/*`, `services/*`, `web`.
 - Services, each Express 5 + TypeScript:
-  - `services/user`: port 3001
-  - `services/product`: port 3002
-  - `services/order`: port 3003
+  - `services/user`: port 3013
+  - `services/product`: port 3012
+  - `services/order`: port 3011
 - Database per service. A service touches only its own database and never reads another service's tables.
+  - Locally, one PostgreSQL container (`docker-compose.yml`, port 6001) holds `user_db`, `product_db` and `order_db`. Each database has its own login role, and a role can't connect to the other databases.
 - Services talk to each other only over REST. Put every call to another service in the calling service's `src/clients/` folder.
 - Only the Order service talks to Stripe. Cart and payments are modules inside the Order service, not separate services.
 - Orders store a snapshot of the product name and price at purchase time.
@@ -49,14 +50,15 @@ AI-agnostic guidance for working in this repository.
 
 ## Service folder layout
 
-Use this layout in every service. Today each service has only `src/index.ts`, so add the other files as you need them.
+Use this layout in every service. Today each service has `index.ts`, `config.ts`, `db.ts` and `migrate.ts`, so add the other files as you need them.
 
 ```
 src/
   index.ts        start the server
   app.ts          Express app, routes, error handler
   config.ts       read and validate env vars
-  db.ts
+  db.ts           Sequelize connection
+  migrate.ts      umzug runner behind the db:migrate scripts
   modules/<feature>/
     <feature>.routes.ts
     <feature>.controller.ts   HTTP only (read req, send res)
@@ -91,6 +93,10 @@ Only these work today. Don't invent others.
 
 - `npm install`: run at the repo root only.
 - `npm run dev -w services/<name>`, where `<name>` is `user`, `product` or `order`.
+- `docker compose up -d --wait`: start local PostgreSQL. Copy `.env.example` to `.env` first, and each service's `.env.example` to its own `.env`.
+- `docker compose down`: stop it. Add `-v` only to wipe the data, for example after changing database usernames or passwords.
+- `npm run db:migrate -w services/<name>`: run pending migrations from `services/<name>/migrations/`.
+- `npm run db:migrate:undo -w services/<name>`: revert the last migration.
 - `npm run dev -w web` (serves http://localhost:5173).
 - `npm run build`, `npm run type-check`, `npm run lint`: run across all workspaces.
 - `npm i <pkg> -w services/<name>`: install a dependency into one workspace.
@@ -101,13 +107,12 @@ Notes:
 
 ## Current status
 
-- Built so far: the scaffold, `GET /health` on each service, and the Vite starter app.
+- Built so far: the scaffold, `GET /health` on each service, the Vite starter app, local PostgreSQL with Docker Compose, and per-service config, database connection and migration scripts. There are no tables or migration files yet.
 - Planned next, in order:
-  1. Docker Compose with PostgreSQL, plus Sequelize
-  2. Product service and the product pages
-  3. User service: register, login, JWT
-  4. NGINX gateway
-  5. Order service: cart, then checkout, then Stripe
+  1. Product service and the product pages
+  2. User service: register, login, JWT
+  3. NGINX gateway
+  4. Order service: cart, then checkout, then Stripe
 - Later: feature flags, and Terraform under `infra/terraform/`.
 - There's no CI and no test runner yet. Don't reference them as if they exist.
 

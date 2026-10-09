@@ -1,8 +1,8 @@
 # Necom
 
-Necom is a side-project e-commerce app built as a small microservice monorepo: three Express + TypeScript services and a React storefront. The plan is to add an API gateway, PostgreSQL, and Stripe payments.
+Necom is a side-project e-commerce app built as a small microservice monorepo: three Express + TypeScript services and a React storefront. The plan is to add an API gateway and Stripe payments.
 
-> **Status:** 🚧 Work in progress. The monorepo, the service skeletons (health checks only) and the web scaffold exist. Everything else in this README is **planned**.
+> **Status:** 🚧 Work in progress. The monorepo, the service skeletons (health checks only), the web scaffold and the local PostgreSQL setup (Docker Compose, per-service database connection, migration scripts) exist. Everything else in this README is **planned**.
 
 ## Architecture
 
@@ -20,16 +20,16 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
        │         │           │
        └─────────┼───────────┘
                  ▼
-     PostgreSQL (one DB per service)                          (planned)
+     PostgreSQL (one DB per service)                (no tables yet)
 ```
 
 ### Services
 
 | Service     | Responsibility                                            | Port | Status                    |
 |-------------|-----------------------------------------------------------|------|---------------------------|
-| **User**    | Register, login, issue JWT, profile, feature flags        | 3001 | ✅ Skeleton (`/health` only) |
-| **Product** | Products, categories, prices, stock                       | 3002 | ✅ Skeleton (`/health` only) |
-| **Order**   | Cart, checkout, order status, Stripe payments + webhooks  | 3003 | ✅ Skeleton (`/health` only) |
+| **User**    | Register, login, issue JWT, profile, feature flags        | 3013 | ✅ Skeleton (`/health` only) |
+| **Product** | Products, categories, prices, stock                       | 3012 | ✅ Skeleton (`/health` only) |
+| **Order**   | Cart, checkout, order status, Stripe payments + webhooks  | 3011 | ✅ Skeleton (`/health` only) |
 | **Web**     | Storefront UI                                             | 5173 | ✅ Vite scaffold           |
 | **Gateway** | Single entry point: routes `/api/users`, `/api/products`, `/api/orders` | 8080 | 📝 Planned |
 
@@ -73,9 +73,9 @@ Stripe → Order service
 | Frontend        | React + TypeScript + Vite                              | ✅ In use  |
 | Linting / format | ESLint (flat config, typescript-eslint) + Prettier    | ✅ In use  |
 | Gateway         | NGINX                                                  | 📝 Planned |
-| Database        | PostgreSQL (Sequelize)                        | 📝 Planned |
+| Database        | PostgreSQL 17, Sequelize, umzug migrations             | ✅ In use  |
 | Payments        | Stripe Checkout + webhooks                             | 📝 Planned |
-| Local environment | Docker Compose                                       | 📝 Planned |
+| Local environment | Docker Compose (PostgreSQL)                          | ✅ In use  |
 | Infrastructure  | Terraform                                              | 📝 Planned |
 
 ## Project structure
@@ -84,14 +84,20 @@ Stripe → Order service
 ecommerce/
 ├── config/
 │   └── flags.json            # feature flag values (empty for now)
+├── docker/
+│   └── postgres/
+│       └── init.sh           # creates one database and role per service
 ├── packages/
 │   ├── flags/                # feature flag library (placeholder)
 │   └── shared/               # shared code (placeholder)
 ├── services/
-│   ├── user/                 # Express service, port 3001
-│   ├── product/              # Express service, port 3002
-│   └── order/                # Express service, port 3003
+│   ├── user/                 # Express service, port 3013
+│   ├── product/              # Express service, port 3012
+│   └── order/                # Express service, port 3011
+│                             #   each has .env.example, src/config.ts, src/db.ts, src/migrate.ts
 ├── web/                      # React + Vite storefront
+├── .env.example              # Docker Compose settings (copy to .env)
+├── docker-compose.yml        # PostgreSQL for local development
 ├── eslint.config.mjs
 ├── tsconfig.base.json
 ├── .prettierrc
@@ -99,10 +105,9 @@ ecommerce/
 ├── package.json
 │
 ├── gateway/                  # 📝 planned: NGINX config
-├── infra/terraform/          # 📝 planned
-│   ├── modules/              #    network, database, app-server, dns
-│   └── environments/prod/
-└── docker-compose.yml        # 📝 planned
+└── infra/terraform/          # 📝 planned
+    ├── modules/              #    network, database, app-server, dns
+    └── environments/prod/
 ```
 
 ## Getting started
@@ -119,14 +124,44 @@ cd ecommerce
 npm install
 ```
 
+### Start PostgreSQL
+
+Docker Compose runs one PostgreSQL container with a separate database and login role per service (`user_db`, `product_db`, `order_db`). A role can only connect to its own database.
+
+```bash
+cp .env.example .env              # then set real passwords in .env
+docker compose up -d --wait       # PostgreSQL on localhost:6001
+```
+
+The databases and roles are created only the first time, when the data volume is empty. If you change a username or password in `.env` afterwards, reset the volume with `docker compose down -v` (this deletes all data), then run `docker compose up -d --wait` again.
+
+### Configure the services
+
+Each service reads its settings from its own `.env`:
+
+```bash
+cp services/user/.env.example services/user/.env       # repeat for product and order
+```
+
+Set `DB_PASSWORD` to the matching password from the root `.env` (`USER_DB_PASSWORD` for the user service, and so on). A service refuses to start if a required variable is missing, or if it can't connect to its database.
+
 ### Run a service
 
 ```bash
 npm run dev -w services/user      # also: services/product, services/order
-curl localhost:3001/health        # {"status":"ok","service":"user"}
+curl localhost:3013/health        # {"status":"ok","service":"user"}
 ```
 
-Each service reads its port from `PORT` and falls back to its default (3001 / 3002 / 3003).
+`PORT` falls back to the service default (3013 / 3012 / 3011).
+
+### Run migrations
+
+```bash
+npm run db:migrate -w services/product         # run pending migrations
+npm run db:migrate:undo -w services/product    # revert the last one
+```
+
+Migration files go in `services/<name>/migrations/`. There are none yet.
 
 ### Run the web app
 
@@ -142,27 +177,39 @@ npm run lint                      # lint all workspaces
 npm run build                     # build all workspaces
 ```
 
-Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check` and `lint` scripts.
+Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts.
 
 There are no tests yet. `npm test` currently fails because the placeholder packages still have npm's default `test` script.
 
-> **Coming soon:** `docker compose up` to start everything at once, and a `.env.example` to copy to `.env`. Neither exists yet.
-
 ## Environment variables
+
+Root `.env` (read by Docker Compose, copy from `.env.example`):
+
+| Variable                                          | Description                                      | Example                |
+|---------------------------------------------------|--------------------------------------------------|------------------------|
+| `DB_PORT`                                         | Host port PostgreSQL is published on             | `6001`                 |
+| `DB_SUPERUSER_USERNAME`, `DB_SUPERUSER_PASSWORD`  | PostgreSQL admin account                         | `postgres`             |
+| `USER_DB_USERNAME`, `USER_DB_PASSWORD`            | Login role that owns `user_db`                   | `user_svc`             |
+| `PRODUCT_DB_USERNAME`, `PRODUCT_DB_PASSWORD`      | Login role that owns `product_db`                | `product_svc`          |
+| `ORDER_DB_USERNAME`, `ORDER_DB_PASSWORD`          | Login role that owns `order_db`                  | `order_svc`            |
+
+Service `.env` (`services/<name>/.env`, copy from `.env.example`):
 
 | Variable                | Description                                  | Example                                          | Status     |
 |-------------------------|----------------------------------------------|--------------------------------------------------|------------|
-| `PORT`                  | Port a service listens on                    | `3001`                                           | ✅ In use  |
-| `POSTGRES_USER`         | Postgres user                                | `postgres`                                       | 📝 Planned |
-| `POSTGRES_PASSWORD`     | Postgres password                            | `postgres`                                       | 📝 Planned |
-| `DATABASE_URL`          | Per-service connection string                | `postgresql://postgres:postgres@db:5432/user_db` | 📝 Planned |
+| `PORT`                  | Port a service listens on (optional)         | `3013`                                           | ✅ In use  |
+| `DB_HOST`               | PostgreSQL host                              | `localhost`                                      | ✅ In use  |
+| `DB_PORT`               | PostgreSQL port (same as the root `DB_PORT`) | `6001`                                           | ✅ In use  |
+| `DB_NAME`               | The service's own database                   | `user_db`                                        | ✅ In use  |
+| `DB_USER`               | The service's own role                       | `user_svc`                                       | ✅ In use  |
+| `DB_PASSWORD`           | That role's password                         | `change-me-user`                                 | ✅ In use  |
 | `JWT_SECRET`            | Secret used to sign and verify JWTs          | `change-me`                                      | 📝 Planned |
 | `STRIPE_SECRET_KEY`     | Stripe secret key (Order service only)       | `sk_test_...`                                    | 📝 Planned |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret for verifying Stripe webhooks | `whsec_...`                                      | 📝 Planned |
 | `CHECKOUT_SUCCESS_URL`  | Where Stripe redirects after payment         | `http://localhost:5173/checkout/success`         | 📝 Planned |
 | `CHECKOUT_CANCEL_URL`   | Where Stripe redirects on cancel             | `http://localhost:5173/cart`                     | 📝 Planned |
 
-> Never commit real keys. `.env` files are git-ignored.
+> Never commit real keys or passwords. `.env` files are git-ignored; only `.env.example` files are committed.
 
 ## Feature flags (planned)
 
@@ -185,8 +232,8 @@ Terraform will live in `infra/terraform/`:
 - [x] Monorepo scaffold (npm workspaces, TypeScript, ESLint, Prettier)
 - [x] Service skeletons with `/health` (user, product, order)
 - [x] Web scaffold (React + Vite)
-- [ ] Docker Compose for local development
-- [ ] PostgreSQL, one database per service
+- [x] Docker Compose for local development (PostgreSQL)
+- [x] PostgreSQL, one database per service (connection and migration scripts; tables come with each service)
 - [ ] User service: register / login / JWT
 - [ ] Product service: products and stock
 - [ ] Order service: cart and checkout
