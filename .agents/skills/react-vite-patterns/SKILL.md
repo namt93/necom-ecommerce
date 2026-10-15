@@ -34,15 +34,15 @@ Reusable components: named export, PascalCase file, kebab-case folder, props int
 ```tsx
 export interface Props {
   name: string;
-  priceCents: number;
+  price: number;
   onAdd: () => void;
 }
 
-export function ProductCard({ name, priceCents, onAdd }: Props) {
+export function ProductCard({ name, price, onAdd }: Props) {
   return (
     <Card>
       <Typography variant="h6">{name}</Typography>
-      <PriceTag cents={priceCents} />
+      <PriceTag price={price} />
       <Button onClick={onAdd}>Add to cart</Button>
     </Card>
   );
@@ -145,17 +145,17 @@ Don't copy server data into `useState` or fetch in `useEffect`; read it from the
 
 ## 4. Ecommerce patterns
 
-**Money.** The API sends integer cents. Format only for display, in one `PriceTag` component. Never compute totals in the client for charging; the server computes the charge, the client only displays what it returns.
+**Money.** The currency is VND and the API sends whole dong as integers (no minor unit, so no ÷100). Format only for display, in one `PriceTag` component. Never compute totals in the client for charging; the server computes the charge, the client only displays what it returns.
 
 ```tsx
-const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const formatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
 
 export interface Props {
-  cents: number;
+  price: number;
 }
 
-export function PriceTag({ cents }: Props) {
-  return <Typography component="span">{formatter.format(cents / 100)}</Typography>;
+export function PriceTag({ price }: Props) {
+  return <Typography component="span">{formatter.format(price)}</Typography>;
 }
 ```
 
@@ -366,7 +366,7 @@ function createWrapper() {
 | Change server data | `useMutation<Action><Resource>`, `<Response, Error, Variables>`, invalidate on success |
 | Dependent query | `enabled: Boolean(id)` |
 | HTTP errors | `apiFetch` throws `ApiError` |
-| Show a price | `<PriceTag cents={…} />` |
+| Show a price | `<PriceTag price={…} />` |
 | Start checkout | `window.location.assign(checkoutUrl)` |
 | Confirm payment | Poll order with `refetchInterval` until `PAID` or `CANCELLED` |
 | Cart changed | `invalidateQueries({ queryKey: ['cart'] })`, disable on `isPending` |

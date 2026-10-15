@@ -17,7 +17,7 @@ import { CreationOptional, ForeignKey, InferAttributes, InferCreationAttributes,
 export class Product extends Model<InferAttributes<Product>, InferCreationAttributes<Product>> {
   declare id: CreationOptional<number>;
   declare name: string;
-  declare priceCents: number;
+  declare price: number;
   declare stock: number;
   declare categoryId: ForeignKey<Category['id']>;
   declare createdAt: CreationOptional<Date>;
@@ -71,7 +71,7 @@ Load a product with its images in one query, as in the ✅ example in section 1.
 await Category.findAll({
   attributes: ['id', 'name'],
   include: [{
-    model: Product, as: 'products', required: true, attributes: ['id', 'name', 'priceCents', 'categoryId'],
+    model: Product, as: 'products', required: true, attributes: ['id', 'name', 'price', 'categoryId'],
     include: [{ model: ProductImage, as: 'images', required: false, attributes: ['id', 'url', 'productId'] }],
   }],
 });
@@ -85,7 +85,7 @@ await Product.findAll({ include: [{ model: Category, as: 'category' }] });
 
 // ✅
 await Product.findAll({
-  attributes: ['id', 'name', 'priceCents'],
+  attributes: ['id', 'name', 'price'],
   include: [{ model: Category, as: 'category', attributes: ['id', 'name'] }],
 });
 ```
@@ -97,8 +97,8 @@ Joining two hasMany associations in one query multiplies the rows (items × paym
 ```ts
 await Order.findByPk(orderId, {
   include: [
-    { model: OrderItem, as: 'items', separate: true, attributes: ['id', 'orderId', 'productName', 'unitPriceCents', 'quantity'] },
-    { model: Payment, as: 'payments', separate: true, attributes: ['id', 'orderId', 'status', 'amountCents'] },
+    { model: OrderItem, as: 'items', separate: true, attributes: ['id', 'orderId', 'productName', 'unitPrice', 'quantity'] },
+    { model: Payment, as: 'payments', separate: true, attributes: ['id', 'orderId', 'status', 'amount'] },
   ],
 });
 ```
@@ -110,9 +110,9 @@ await Order.findByPk(orderId, {
 - The TypeScript return type still says model instances, so type the plain result at the repository boundary.
 
 ```ts
-type ProductListRow = { id: number; name: string; priceCents: number; category: { name: string } };
+type ProductListRow = { id: number; name: string; price: number; category: { name: string } };
 const rows = (await Product.findAll({
-  attributes: ['id', 'name', 'priceCents'],
+  attributes: ['id', 'name', 'price'],
   include: [{ model: Category, as: 'category', attributes: ['name'] }],
   raw: true,
   nest: true,
@@ -129,7 +129,7 @@ const rows = (await Product.findAll({
 ```ts
 const { rows, count } = await Product.findAndCountAll({
   where: { categoryId },
-  attributes: ['id', 'name', 'priceCents', 'createdAt'],
+  attributes: ['id', 'name', 'price', 'createdAt'],
   include: [{ model: ProductImage, as: 'images', separate: true, attributes: ['id', 'url', 'productId'] }],
   order: [['createdAt', 'DESC'], ['id', 'DESC']],
   limit: pageSize,
@@ -228,9 +228,10 @@ try {
 
 ### Money
 
-- Store amounts as integer minor units (cents) in `DataTypes.INTEGER`: `priceCents`, `unitPriceCents`, `totalCents`. Never use `FLOAT`/`DOUBLE`.
-- Use `BIGINT` only if values can exceed about 21 million in major units (2^31 cents). Postgres returns BIGINT as a string, so convert it explicitly.
-- `OrderItem` stores `productName` and `unitPriceCents` as they were at purchase time. Never join back to the current product price for past orders.
+- The currency is VND, which has no minor unit. Store amounts as whole dong in `DataTypes.INTEGER`: `price`, `unitPrice`, `total`. There is no ×100 or ÷100 anywhere. Never use `FLOAT`/`DOUBLE`.
+- `INTEGER` holds up to about 2.1 billion VND. Use `BIGINT` only if values can exceed that. Postgres returns BIGINT as a string, so convert it explicitly.
+- Stripe treats VND as a zero-decimal currency, so pass the amount as is (`unit_amount: 150000`).
+- `OrderItem` stores `productName` and `unitPrice` as they were at purchase time. Never join back to the current product price for past orders.
 
 ## 4. Index strategy
 
@@ -265,7 +266,7 @@ Get the SQL Sequelize generates by passing `logging: console.log` on a single qu
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT id, name, price_cents FROM products
+SELECT id, name, price FROM products
 WHERE category_id = 42 ORDER BY created_at DESC, id DESC LIMIT 20;
 ```
 
@@ -292,7 +293,7 @@ Look for:
 | HTTP or Stripe call inside a transaction | Do it before or after the transaction |
 | Catching `UniqueConstraintError` inside the transaction | Catch it outside; Postgres aborts the transaction |
 | `offset` without a stable `order` | Order by a column plus `id` |
-| `FLOAT` for money | `INTEGER` cents |
+| `FLOAT` for money | `INTEGER` whole VND |
 | Foreign key without an index | `queryInterface.addIndex` in a migration |
 
 ## 7. Checklist before committing repository code
@@ -305,6 +306,6 @@ Look for:
 - [ ] Writes that belong together share one short transaction, every call gets `{ transaction }`, and no HTTP or Stripe call happens inside it.
 - [ ] Stock changes are conditional updates with an affected-row check.
 - [ ] Stripe webhook handling inserts the event id in the same transaction as the order and payment updates.
-- [ ] Money is stored as integer cents, and order items snapshot name and price.
+- [ ] Money is stored as whole VND in integer columns, and order items snapshot name and price.
 - [ ] New `WHERE`/`JOIN`/`ORDER BY` columns and foreign keys have indexes in a migration.
 - [ ] No `any`. Model attributes are typed with `InferAttributes`/`InferCreationAttributes`, and relative imports end in `.js`.

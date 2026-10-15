@@ -177,7 +177,7 @@ Product.findAll({ order: [[req.query.sort as string, 'ASC']] });
 
 // ✅
 sequelize.query('SELECT * FROM products WHERE name = :name', { replacements: { name } });
-const SORT_FIELDS = ['name', 'priceCents', 'createdAt'] as const;
+const SORT_FIELDS = ['name', 'price', 'createdAt'] as const;
 const sortField = SORT_FIELDS.find((field) => field === req.query.sort) ?? 'createdAt';
 Product.findAll({ order: [[sortField, 'ASC']] });
 ```
@@ -319,7 +319,7 @@ res.json(order);
 const total = req.body.total;
 
 // ✅
-const total = items.reduce((sum, item) => sum + item.priceCents * item.quantity, 0);
+const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 ```
 
 Here `items` carry prices fetched from the Product service, not from the request.
