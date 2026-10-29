@@ -1,13 +1,14 @@
 ---
 name: postgres-sequelize-optimization
-description: PostgreSQL + Sequelize v6 patterns for this repo's user, product and order services. Use when writing or reviewing Sequelize code in `*.repository.ts`, models, associations, migrations or indexes, especially for N+1 queries (database and cross-service), includes, pagination, transactions, atomic stock updates, Stripe webhook idempotency and money columns.
+description: PostgreSQL + Sequelize v6 query patterns (DML) for this repo's user, product and order services. Use when writing or reviewing Sequelize code in `*.repository.ts`, models and associations, especially for N+1 queries (database and cross-service), includes, pagination, transactions, atomic stock updates, Stripe webhook idempotency and EXPLAIN. For migrations, the baseline SQL, naming, column types, money columns and index design use `postgres-schema-migrations`.
 ---
 
 # PostgreSQL + Sequelize optimization
 
 - Each service (`user`, `product`, `order`) has its own PostgreSQL database and Sequelize connection. Never query another service's database; get that data over REST through `src/clients/`.
-- Database access lives only in `src/modules/<feature>/<feature>.repository.ts`. Migrations live in the service's own `migrations/` folder.
+- Database access lives only in `src/modules/<feature>/<feature>.repository.ts`.
 - Models use camelCase attributes with `underscored: true`, so columns are snake_case (`categoryId` → `category_id`).
+- Schema, migrations, naming (including foreign key columns), column types, money columns and index design are in the `postgres-schema-migrations` skill.
 
 Typed model shape used in the examples:
 
@@ -226,41 +227,12 @@ try {
 }
 ```
 
-### Money
+### Money and purchase-time snapshots
 
-- The currency is VND, which has no minor unit. Store amounts as whole dong in `DataTypes.INTEGER`: `price`, `unitPrice`, `total`. There is no ×100 or ÷100 anywhere. Never use `FLOAT`/`DOUBLE`.
-- `INTEGER` holds up to about 2.1 billion VND. Use `BIGINT` only if values can exceed that. Postgres returns BIGINT as a string, so convert it explicitly.
-- Stripe treats VND as a zero-decimal currency, so pass the amount as is (`unit_amount: 150000`).
+- Amounts are whole VND integers (`price`, `unitPrice`, `total`), so there is no ×100 or ÷100 in repository code. Column types are in `postgres-schema-migrations`.
 - `OrderItem` stores `productName` and `unitPrice` as they were at purchase time. Never join back to the current product price for past orders.
 
-## 4. Index strategy
-
-- Index the columns used in `WHERE`, `JOIN` and `ORDER BY`. PostgreSQL does **not** index foreign keys automatically, so add an index for every foreign key.
-- Use unique indexes for business keys (`users.email`, `processed_stripe_events.event_id`).
-- In a composite index, column order matters. Put equality columns first and range/sort columns last: `(user_id, created_at)` serves `WHERE user_id = ? ORDER BY created_at DESC`, but not `WHERE created_at > ?` on its own.
-- Use a partial index when queries only touch a small subset of rows (such as open orders).
-
-```ts
-import { QueryInterface } from 'sequelize';
-
-export async function up(queryInterface: QueryInterface): Promise<void> {
-  await queryInterface.addIndex('order_items', ['order_id']);
-  await queryInterface.addIndex('orders', ['user_id', 'created_at'], { name: 'orders_user_id_created_at' });
-  await queryInterface.addIndex('orders', ['created_at'], { name: 'orders_pending_created_at', where: { status: 'PENDING' } });
-  await queryInterface.addIndex('products', ['category_id']);
-}
-
-export async function down(queryInterface: QueryInterface): Promise<void> {
-  await queryInterface.removeIndex('products', ['category_id']);
-  await queryInterface.removeIndex('orders', 'orders_pending_created_at');
-  await queryInterface.removeIndex('orders', 'orders_user_id_created_at');
-  await queryInterface.removeIndex('order_items', ['order_id']);
-}
-```
-
-Adapt the `up`/`down` wrapper to the service's migration tool once one is chosen. The `queryInterface` calls stay the same.
-
-## 5. Query analysis with EXPLAIN
+## 4. Query analysis with EXPLAIN
 
 Get the SQL Sequelize generates by passing `logging: console.log` on a single query, locally only. Don't commit it. Then run:
 
@@ -278,7 +250,7 @@ Look for:
 - `ANALYZE` really executes the query, so wrap `UPDATE`/`DELETE` in `BEGIN; ... ROLLBACK;`.
 - Run it against your local database only. Never log or share query results that contain customer data.
 
-## 6. Common pitfalls
+## 5. Common pitfalls
 
 | Pitfall | Fix |
 |---|---|
@@ -293,10 +265,8 @@ Look for:
 | HTTP or Stripe call inside a transaction | Do it before or after the transaction |
 | Catching `UniqueConstraintError` inside the transaction | Catch it outside; Postgres aborts the transaction |
 | `offset` without a stable `order` | Order by a column plus `id` |
-| `FLOAT` for money | `INTEGER` whole VND |
-| Foreign key without an index | `queryInterface.addIndex` in a migration |
 
-## 7. Checklist before committing repository code
+## 6. Checklist before committing repository code
 
 - [ ] Database access lives only in `*.repository.ts`, against this service's own database.
 - [ ] No queries or HTTP calls inside loops. Cross-service lookups are batched through `src/clients/`.
@@ -306,6 +276,6 @@ Look for:
 - [ ] Writes that belong together share one short transaction, every call gets `{ transaction }`, and no HTTP or Stripe call happens inside it.
 - [ ] Stock changes are conditional updates with an affected-row check.
 - [ ] Stripe webhook handling inserts the event id in the same transaction as the order and payment updates.
-- [ ] Money is stored as whole VND in integer columns, and order items snapshot name and price.
-- [ ] New `WHERE`/`JOIN`/`ORDER BY` columns and foreign keys have indexes in a migration.
+- [ ] Money is whole VND, and order items snapshot name and price.
+- [ ] New `WHERE`/`JOIN`/`ORDER BY` columns have an index. Add it in a migration, following `postgres-schema-migrations`.
 - [ ] No `any`. Model attributes are typed with `InferAttributes`/`InferCreationAttributes`, and relative imports end in `.js`.

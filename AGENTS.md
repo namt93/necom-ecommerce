@@ -50,7 +50,7 @@ AI-agnostic guidance for working in this repository.
 
 ## Service folder layout
 
-Use this layout in every service. Today each service has `index.ts`, `config.ts`, `db.ts` and `migrate.ts`, so add the other files as you need them.
+Use this layout in every service. Today each service has `index.ts`, `config.ts` and `db.ts`, so add the other files as you need them.
 
 ```
 src/
@@ -58,7 +58,6 @@ src/
   app.ts          Express app, routes, error handler
   config.ts       read and validate env vars
   db.ts           Sequelize connection
-  migrate.ts      umzug runner behind the db:migrate scripts
   modules/<feature>/
     <feature>.routes.ts
     <feature>.controller.ts   HTTP only (read req, send res)
@@ -66,10 +65,24 @@ src/
     <feature>.repository.ts   database access
     <feature>.schema.ts       request validation
   clients/        HTTP calls to other services
-migrations/       this service's database only
+db/
+  migrate.ts      CLI behind the db:migrate scripts (up, down)
+  migrations/     this service's database only
+    files/        baseline schema, db_schema_<YYYYMMDD>.sql
+    steps/        index.ts: runSQLMigrations, runMigrations, MigrationContext
+    <YYYYMMDDHHmmss>-<name>.ts   later changes, each with up and down
 ```
 
 - Group code by feature inside `modules/`, not by layer.
+
+## Database migrations
+
+- Each service has its own `db/` folder, database and migrations, as in the layout above. Nothing is shared between services.
+- `db:migrate` runs `runSQLMigrations`, then the pending `.ts` migrations through umzug. `runSQLMigrations` loads the baseline SQL file only into an empty database. If the `public` schema already has tables, it logs that and skips it. The SQL file has no `BEGIN` or `COMMIT`, because the runner applies it in one transaction.
+- The baseline file is frozen once applied. Never edit it. Every later schema change is a new `<YYYYMMDDHHmmss>-<name>.ts` migration with both `up` and `down`.
+- Each migration runs in its own transaction. It exports `up({ sequelize, transaction })` and `down({ sequelize, transaction })` (type `MigrationContext`), and must pass `transaction` to every query. There is no transaction around the whole batch, so a failure rolls back only the migration that failed, and the umzug tracking table stays accurate.
+- Scripts: `npm run db:migrate -w services/<name>` runs pending migrations. `npm run db:migrate:undo -w services/<name>` reverts only the last applied `.ts` migration. The baseline can't be undone. To reset a local database, use `docker compose down -v`.
+- Only `services/product` is on this layout so far. `user` and `order` still have `src/migrate.ts` and read `migrations/`, and move to this layout when their baselines are added.
 
 ## Code conventions
 
@@ -95,7 +108,7 @@ Only these work today. Don't invent others.
 - `npm run dev -w services/<name>`, where `<name>` is `user`, `product` or `order`.
 - `docker compose up -d --wait`: start local PostgreSQL. Copy `.env.example` to `.env` first, and each service's `.env.example` to its own `.env`.
 - `docker compose down`: stop it. Add `-v` only to wipe the data, for example after changing database usernames or passwords.
-- `npm run db:migrate -w services/<name>`: run pending migrations from `services/<name>/migrations/`.
+- `npm run db:migrate -w services/<name>`: run pending migrations from `services/<name>/db/migrations/`.
 - `npm run db:migrate:undo -w services/<name>`: revert the last migration.
 - `npm run dev -w web` (serves http://localhost:5173).
 - `npm run build`, `npm run type-check`, `npm run lint`: run across all workspaces.
@@ -107,7 +120,7 @@ Notes:
 
 ## Current status
 
-- Built so far: the scaffold, `GET /health` on each service, the Vite starter app, local PostgreSQL with Docker Compose, and per-service config, database connection and migration scripts. There are no tables or migration files yet.
+- Built so far: the scaffold, `GET /health` on each service, the Vite starter app, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. The user and order databases have no tables yet.
 - Planned next, in order:
   1. Product service and the product pages
   2. User service: register, login, JWT

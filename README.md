@@ -94,7 +94,8 @@ ecommerce/
 │   ├── user/                 # Express service, port 3013
 │   ├── product/              # Express service, port 3012
 │   └── order/                # Express service, port 3011
-│                             #   each has .env.example, src/config.ts, src/db.ts, src/migrate.ts
+│                             #   each has .env.example, src/config.ts, src/db.ts and a migration runner
+#   (product: db/migrate.ts and db/migrations/, user and order: src/migrate.ts)
 ├── web/                      # React + Vite storefront
 ├── .env.example              # Docker Compose settings (copy to .env)
 ├── docker-compose.yml        # PostgreSQL for local development
@@ -161,7 +162,9 @@ npm run db:migrate -w services/product         # run pending migrations
 npm run db:migrate:undo -w services/product    # revert the last one
 ```
 
-Migration files go in `services/<name>/migrations/`. There are none yet.
+Migrations live in `services/<name>/db/migrations/`: a frozen SQL baseline in `files/`, plus one TypeScript migration per later change. `db:migrate` loads the baseline into an empty database and skips it otherwise, then applies pending migrations, each in its own transaction. `db:migrate:undo` reverts only the last TypeScript migration, never the baseline. To reset a local database use `docker compose down -v`.
+
+Only the product service is on this layout so far. Its baseline has `categories`, `products`, `product_variants` (SKU, `price`, `sale_price` and `stock` live here, in whole VND), `product_images` (relative `path`), and the option tables `option_types`, `option_values` (shared lookup data with integer ids) and `variant_option_values` for size, colour and similar choices.
 
 ### Run the web app
 
