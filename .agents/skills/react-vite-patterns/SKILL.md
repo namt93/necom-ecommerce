@@ -1,19 +1,20 @@
 ---
 name: react-vite-patterns
-description: React 19 + Vite + TypeScript patterns for the storefront in `web/`. Use when creating pages, components, data hooks or forms, styling with Material UI, or writing component tests. Covers Material UI v6 `styled()`, TanStack Query v5 hooks (`useQuery<Resource>`, `useMutation<Action><Resource>`), React Router 7 (`createBrowserRouter`), Formik + Yup forms, the `@/` import alias, and Vitest + React Testing Library, plus ecommerce patterns for money, cart, checkout polling and feature flags.
+description: React 18 + Vite + TypeScript patterns for the storefront in `web/`. Use when creating routes, modules, components, data hooks or forms, styling with Material UI, or writing component tests. Covers the `web/src` folder layout, Material UI v5 `styled()`, TanStack Query v5 hooks (`useQuery<Resource>` in `services/api/<resource>`), React Router 7 library mode (the `ROUTES` table, `PrivateRoute`, `useAuth`), copy constants, the `@/` import alias, and Vitest + React Testing Library, plus ecommerce patterns for money, cart, checkout polling and feature flags. Formik + Yup are installed but not used yet.
 ---
 
 # React + Vite patterns for `web/`
 
-- The web app only calls relative `/api/...` paths (`/api/users`, `/api/products`, `/api/orders`, `/api/users/me/flags`), through the gateway or Vite's dev proxy. Never call a service port directly.
-- TypeScript strict. No `any`.
+- The web app only calls relative `/api/...` paths, through the gateway or Vite's dev proxy (`server.proxy` in `vite.config.ts`, one entry per service; only `/api/products` today). Never call a service port directly.
+- TypeScript strict, no `any`, no `@ts-ignore`, no code comments. `verbatimModuleSyntax` and `erasableSyntaxOnly` are on: use `import type`, and no enums, namespaces or constructor parameter properties.
 - Code examples below carry no comments except the ❌/✅ labels.
+- Every user-visible string lives in `constants/copy.ts` (Vietnamese).
 
 ## 1. Setup the conventions assume
 
-Packages: `react`, `react-dom`, `vite`, `@vitejs/plugin-react` (installed); `@mui/material`, `@emotion/react`, `@emotion/styled`, `@tanstack/react-query`, `react-router`, `formik`, `yup`, `vitest`, `@testing-library/react`, `@testing-library/user-event`, `jsdom` (to add as needed).
+Installed with exact versions: React 18.3.1, Vite 8, TypeScript 6, `@mui/material` and `@mui/icons-material` 5.16.7, emotion, `@tanstack/react-query` 5.51.23 (+ devtools), `react-router` 7.13.0, `axios`, Vitest 5, React Testing Library, user-event, jest-dom, jsdom. `formik` and `yup` are installed but not used yet (section 9). Check the installed package's types before using an API you're unsure about.
 
-The `@/` alias must be set in both places:
+The `@/` alias must be set in both places. Don't add `baseUrl` (deprecated in TypeScript 6).
 
 ```ts
 resolve: {
@@ -22,28 +23,58 @@ resolve: {
 ```
 
 ```json
-"compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./src/*"] } }
+"compilerOptions": { "paths": { "@/*": ["./src/*"] } }
 ```
 
-The `paths` entry goes in `tsconfig.app.json`. Vitest reads `vite.config.ts`, so the alias applies to tests too.
+The `paths` entry goes in `tsconfig.app.json`. Vitest config lives in `vite.config.ts` (`defineConfig` from `vitest/config`, environment `jsdom`, `setupFiles: ./src/test/setup.ts`, no globals), so the alias applies to tests too.
 
-## 2. Component structure
+`VITE_` variables are shipped to the browser. Read them only in `config.ts`, and never put a secret in one.
 
-Reusable components: named export, PascalCase file, kebab-case folder, props interface called `Props`.
+## 2. Folder layout
+
+```
+src/
+  main.tsx                 createRoot, StrictMode, <App />
+  App.tsx                  provider composition, then <Root />
+  config.ts                import.meta.env (VITE_ASSET_BASE)
+  routes/                  what a URL renders; default exports (Root.tsx, not-found.tsx, products/)
+  routes-config/           routes.tsx (ROUTES), types.ts, handle.tsx, PrivateRoute.tsx, index.ts
+  modules/<feature>/       multi-file features embedded in routes: index.ts, components/, hooks/
+  components/<name>/       shared generic UI, named exports, one folder per component
+  hooks/                   generic hooks (useDebouncedValue)
+  services/request.ts      axios instance, apiUrls, typed get, AppQueryOptions
+  services/api/<resource>/index.ts   TanStack hooks
+  services/auth/useAuth.ts
+  config/routeNames.ts     ROUTE_NAMES
+  constants/copy.ts
+  theme/theme.ts
+  types/                   hand-written API types
+  utils/
+  test/                    setup.ts, test-utils.tsx
+```
+
+- `routes/` holds what a URL renders. `modules/` holds multi-file features that routes embed. `components/` holds generic UI reused across features (`ProductCard`, `PriceTag`).
+- Route components use default exports. Everything else uses named exports.
+- Provider order in `App.tsx`, outermost first: `QueryClientProvider` (with `ReactQueryDevtools`), `StyledEngineProvider injectFirst`, `ThemeProvider`, `ErrorBoundary`, `CssBaseline`, `BrowserRouter`, `Root`.
+- Create only the files a task uses. No `store.ts`, `contexts/` or `providers/` until something needs them.
+- Use Material UI directly. No design-system package, no wrapper component library.
+
+## 3. Components
+
+Reusable components: named export, PascalCase file, kebab-case folder, props interface called `Props`. Material UI 5 doesn't forward refs for you, and React 18 has no `ref`-as-prop, so use `forwardRef` when a component must expose a ref.
 
 ```tsx
 export interface Props {
-  name: string;
-  price: number;
-  onAdd: () => void;
+  product: ProductListItem;
 }
 
-export function ProductCard({ name, price, onAdd }: Props) {
+export function ProductCard({ product }: Props) {
   return (
-    <Card>
-      <Typography variant="h6">{name}</Typography>
-      <PriceTag price={price} />
-      <Button onClick={onAdd}>Add to cart</Button>
+    <Card variant="outlined">
+      <Typography variant="subtitle1" component="h2">
+        {product.name}
+      </Typography>
+      <PriceTag price={product.price} salePrice={product.salePrice} />
     </Card>
   );
 }
@@ -51,218 +82,164 @@ export function ProductCard({ name, price, onAdd }: Props) {
 
 Location: `components/product-card/ProductCard.tsx`.
 
-Pages: `export default function` with a named function. Handle loading, error and empty with early returns.
+Route components (`routes/`): `export default function` with a named function. A `routes/<name>/index.ts` re-exports the default. A page renders its heading (`h1`) and embeds a module; the module handles loading, error and empty with early returns, in that order.
 
 ```tsx
 export default function ProductListPage() {
-  const { data, isPending, error } = useQueryProducts({ page: 1 });
-  const addItem = useMutationAddCartItem();
-
-  if (isPending) return <CircularProgress />;
-  if (error) return <Alert severity="error">{error.message}</Alert>;
-  if (data.items.length === 0) return <Typography>No products found.</Typography>;
-
   return (
-    <Stack spacing={2}>
-      {data.items.map((product) => (
-        <ProductCard key={product.id} {...product} onAdd={() => addItem.mutate({ productId: product.id })} />
-      ))}
+    <Stack spacing={3}>
+      <Typography variant="h4" component="h1">
+        {COPY.products.heading}
+      </Typography>
+      <ProductList />
     </Stack>
   );
 }
 ```
 
-React 19: `ref` is a normal prop. Don't use `forwardRef`.
+```tsx
+const { data, isPending, isError, refetch } = useQueryProducts(params);
 
-Routes use `createBrowserRouter` from `react-router`; import `useParams`, `Link`, `useNavigate` from `react-router`, not `react-router-dom`.
+if (isPending) return <ProductListSkeleton />;
+if (isError) return <Alert severity="error" action={<Button onClick={() => refetch()}>{COPY.products.retry}</Button>}>{COPY.products.error}</Alert>;
+if (data.total === 0) return <Typography>{COPY.products.emptyCatalog}</Typography>;
+return <ProductGrid items={data.items} />;
+```
 
-## 3. Data fetching with TanStack Query
+Early returns must not unmount controls that hold user input. Render filters outside the component that returns early.
 
-`api/client.ts` is the only place that calls `fetch`. It throws a typed `ApiError` when `!res.ok`.
+A module exposes one entry: `modules/product-list/index.ts` exports `ProductList`. Other code imports from `@/modules/product-list`.
+
+State that should survive reload, sharing and the back button lives in URL search params (`useSearchParams`), not `useState`. Wrap the mapping in a hook (`useProductListParams`) that validates values and falls back to defaults.
+
+## 4. Routing and login seams
+
+React Router runs in library mode. Import `useParams`, `Link`, `useNavigate`, `useSearchParams` from `react-router`, never `react-router-dom`. `App.tsx` mounts `BrowserRouter`; `Root` renders `<RenderRoutes routes={ROUTES} />` inside `Suspense`.
 
 ```ts
-export class ApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
+export type AppRoute = {
+  path: string;
+  key: string;
+  loginRequired?: boolean;
+  component?: ComponentType;
+  routes?: AppRoute[];
+};
+```
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  });
-  if (!res.ok) {
-    const body: { message?: string } = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, body.message ?? res.statusText);
+```tsx
+export const ROUTES: AppRoute[] = [
+  {
+    path: ROUTE_NAMES.home,
+    key: 'layout',
+    component: AppLayout,
+    routes: [
+      { path: ROUTE_NAMES.home, key: 'products', component: ProductListPage },
+      { path: '*', key: 'not-found', component: NotFound },
+    ],
+  },
+];
+```
+
+- Paths are absolute strings from `ROUTE_NAMES` (`config/routeNames.ts`). A route without `component` renders `<Outlet />`. A route with `routes` renders its children.
+- `renderRoute` builds `<Route>` elements recursively and wraps a route in `PrivateRoute` when `loginRequired` is true.
+
+```tsx
+export function PrivateRoute({ children }: Props) {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to={ROUTE_NAMES.login} replace state={{ returnTo: location }} />;
   }
-  return res.json();
+
+  return <>{children}</>;
 }
 ```
 
-One file per resource (`api/products.ts`, `api/cart.ts`, `api/orders.ts`) holds the fetch functions and their hooks.
+- `useAuth()` in `services/auth/useAuth.ts` returns `{ isAuthenticated, user }` (`AuthState` in `types/auth.ts`). Callers depend on this hook only. Today it returns an anonymous state; when login arrives only its internals change.
+- `services/request.ts` exports the axios instance so a request interceptor can attach a token later. Don't add token logic or storage until the storage decision is made (see the security review skill).
+- Don't read auth state anywhere except through `useAuth()`. Don't add an auth context or provider before login exists.
+
+## 5. Data fetching with TanStack Query
+
+`services/request.ts` is the only place that calls axios. It has a 30 second timeout, relative URLs, `apiUrls`, a typed `get<T>` that returns `response.data` and forwards the abort `signal`, and the `AppQueryOptions<T>` type. Don't log request data or responses. Add `post`, `patch` and `delete` helpers when the first mutation needs them.
+
+```ts
+export const apiClient = axios.create({ timeout: 30_000 });
+
+export const apiUrls = { products: '/api/products' } as const;
+
+export type AppQueryOptions<T> = Omit<UseQueryOptions<T, AxiosError>, 'queryKey'>;
+```
+
+Data hooks live in `services/api/<resource>/index.ts`, not next to components. They contain the hooks and no bare fetchers.
 
 Naming:
-- Queries: `useQuery<Resource>` (`useQueryProducts`, `useQueryProduct`).
-- Mutations: `useMutation<Action><Resource>` (`useMutationAddCartItem`) with the three generics `<Response, Error, Variables>`.
-- Query keys are arrays, resource first: `['products', params]`, `['product', id]`, `['cart']`.
+- Queries: `useQuery<Resource>` (`useQueryProducts`).
+- Mutations: `useMutation<Action><Resource>` with the three generics `<Response, Error, Variables>`.
+- Query keys are arrays, URL first: `[apiUrls.products, params]`.
 - Spread caller `options` last so they can override defaults. Use `enabled` for dependent queries.
+- Paginated lists use `placeholderData: keepPreviousData`, so the previous page stays visible while the next loads.
 
 ```ts
 export function useQueryProducts(
   params: ProductListParams,
-  options?: Partial<UseQueryOptions<ProductList, ApiError>>,
+  options?: AppQueryOptions<ProductListResponse>,
 ) {
-  return useQuery<ProductList, ApiError>({
-    queryKey: ['products', params],
-    queryFn: () => fetchProducts(params),
+  return useQuery<ProductListResponse, AxiosError>({
+    queryKey: [apiUrls.products, params],
+    queryFn: ({ signal }) => get<ProductListResponse>(apiUrls.products, params, signal),
+    placeholderData: keepPreviousData,
     ...options,
   });
 }
-
-export function useQueryProduct(id: string | undefined) {
-  return useQuery<Product, ApiError>({
-    queryKey: ['product', id],
-    queryFn: () => fetchProduct(id as string),
-    enabled: Boolean(id),
-  });
-}
-
-export function useMutationAddCartItem() {
-  const queryClient = useQueryClient();
-  return useMutation<Cart, ApiError, AddCartItemVariables>({
-    mutationFn: addCartItem,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cart'] }),
-  });
-}
 ```
 
-Don't copy server data into `useState` or fetch in `useEffect`; read it from the query.
+`QueryClient` defaults: `refetchOnWindowFocus: false`, `staleTime` 60 seconds, `retry: 1`.
 
-## 4. Ecommerce patterns
+Response types are hand-written in `types/<resource>.ts` and must match the service's types. Don't copy server data into `useState` or fetch in `useEffect`; read it from the query.
 
-**Money.** The currency is VND and the API sends whole dong as integers (no minor unit, so no ÷100). Format only for display, in one `PriceTag` component. Never compute totals in the client for charging; the server computes the charge, the client only displays what it returns.
+## 6. Copy
 
-```tsx
-const formatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-
-export interface Props {
-  price: number;
-}
-
-export function PriceTag({ price }: Props) {
-  return <Typography component="span">{formatter.format(price)}</Typography>;
-}
-```
-
-**Checkout.** The mutation returns `{ orderId, checkoutUrl }`; send the browser to Stripe's hosted page.
-
-```tsx
-const checkout = useMutationCreateCheckout();
-
-const handleCheckout = () =>
-  checkout.mutate(undefined, {
-    onSuccess: ({ checkoutUrl }) => window.location.assign(checkoutUrl),
-  });
-
-<Button onClick={handleCheckout} disabled={checkout.isPending}>
-  Checkout
-</Button>
-```
-
-`CheckoutSuccessPage` shows "processing" and polls the order with `refetchInterval` until the status is `PAID` or `CANCELLED`. Landing on the success URL proves nothing; only the order status from the API does.
-
-```tsx
-export function useQueryOrder(orderId: string | undefined) {
-  return useQuery<Order, ApiError>({
-    queryKey: ['order', orderId],
-    queryFn: () => fetchOrder(orderId as string),
-    enabled: Boolean(orderId),
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      return status === 'PAID' || status === 'CANCELLED' ? false : 2000;
-    },
-  });
-}
-```
-
-**Cart.** After every cart mutation, invalidate `['cart']`. Disable buttons while the mutation is pending.
-
-**Feature flags.** `useFlag('flagName')` lives in `hooks/` and reads `/api/users/me/flags` through an `api/` query hook. Unknown or still-loading flags are `false`.
-
-```ts
-export function useFlag(flag: string): boolean {
-  const { data } = useQueryFlags();
-  return data?.[flag] ?? false;
-}
-```
-
-## 5. Formik + Yup forms
-
-Rules:
-- Trim in the Yup schema, not in `onChange`. Formik keeps raw values, so run `schema.cast(values)` in `onSubmit` to get the trimmed values.
-- Type the form with `useFormik<FormValues>`; derive `FormValues` from the schema.
-- Spread `getFieldProps` on each `TextField`.
-- Show errors only for touched fields.
-- Disable inputs and the submit button while `isSubmitting`. Return the promise from `onSubmit` (use `mutateAsync`) so Formik tracks it.
-
-```tsx
-const loginSchema = Yup.object({
-  email: Yup.string().trim().email('Enter a valid email').required('Email is required'),
-  password: Yup.string().required('Password is required'),
-});
-
-type FormValues = Yup.InferType<typeof loginSchema>;
-
-export default function LoginPage() {
-  const login = useMutationLogin();
-
-  const formik = useFormik<FormValues>({
-    initialValues: { email: '', password: '' },
-    validationSchema: loginSchema,
-    onSubmit: async (values) => {
-      await login.mutateAsync(loginSchema.cast(values));
-    },
-  });
-
-  const fieldProps = (name: keyof FormValues) => ({
-    ...formik.getFieldProps(name),
-    error: formik.touched[name] && Boolean(formik.errors[name]),
-    helperText: formik.touched[name] ? formik.errors[name] : undefined,
-    disabled: formik.isSubmitting,
-  });
-
-  return (
-    <form onSubmit={formik.handleSubmit} noValidate>
-      <TextField label="Email" type="email" {...fieldProps('email')} />
-      <TextField label="Password" type="password" {...fieldProps('password')} />
-      <Button type="submit" disabled={formik.isSubmitting}>
-        Sign in
-      </Button>
-    </form>
-  );
-}
-```
+All user-visible strings (labels, placeholders, messages, `aria-label`s) live in `constants/copy.ts` as one `COPY` object, in Vietnamese. Components import `COPY`; tests assert against `COPY` values instead of retyping strings.
 
 ```tsx
 // ❌
-<TextField value={email} onChange={(e) => setEmail(e.target.value.trim())} />
-<TextField error={Boolean(formik.errors.email)} helperText={formik.errors.email} />
+<Button>Thử lại</Button>
 
 // ✅
-<TextField label="Email" {...fieldProps('email')} />
+<Button>{COPY.products.retry}</Button>
 ```
 
-Register and address forms follow the same shape. Server validation is the source of truth; the Yup schema is for fast feedback.
+## 7. Ecommerce patterns
 
-## 6. Material UI styling
+**Money.** The currency is VND and the API sends whole dong as integers (no minor unit, so no ÷100). Format only for display, through `formatPrice` in `utils/formatPrice.ts` and the `PriceTag` component. A product with no variants has `price: null`: show the "price unavailable" copy. Never compute totals in the client for charging.
 
-- Use `styled()` and theme values (`theme.spacing`, `theme.palette`). No inline `style`, no hard-coded colors or pixel spacing.
+```ts
+const formatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+
+export function formatPrice(amount: number): string {
+  return formatter.format(amount);
+}
+```
+
+`Intl` may use a non-breaking space; normalise whitespace in tests before comparing.
+
+**Images.** The URL is `config.assetBase` + `/` + `imagePath`. Strip leading slashes from `imagePath` so it can't become a protocol-relative URL. Show a placeholder when the path is null or the image fails to load.
+
+**Checkout (planned).** The mutation returns `{ orderId, checkoutUrl }`; send the browser to Stripe's hosted page with `window.location.assign(checkoutUrl)`. The success page polls the order with `refetchInterval` until the status is `PAID` or `CANCELLED`. Landing on the success URL proves nothing; only the order status from the API does.
+
+**Cart (planned).** After every cart mutation, invalidate the cart query. Disable buttons while the mutation is pending.
+
+**Feature flags (planned).** `useFlag('flagName')` lives in `hooks/` and reads the flags through a `services/api/` query hook. Unknown or still-loading flags are `false`.
+
+## 8. Material UI styling (v5.16.7)
+
+- Use `styled()` and theme values (`theme.spacing`, `theme.palette`, `theme.breakpoints`). Use the theme from `theme/theme.ts` (`createTheme`, no custom token system).
 - For custom props, use `shouldForwardProp` so they don't reach the DOM.
+- `styled(Typography)` loses the `component` prop typing. Use `sx` on `Typography` instead.
+- Define styled components at module level, never inside a component body (they would remount every render). Use the `sx` prop only for one-off tweaks.
+- Import from `@mui/material`. Import icons by name from `@mui/icons-material` (`import { Clear as ClearIcon } from '@mui/icons-material'`). The per-icon default imports (`@mui/icons-material/Clear`) arrive as a module object under Vite's dev pre-bundling and crash with "type is invalid ... got: object". Don't import from `@mui/material/styles` what `@mui/material` already exports, except `styled` and `createTheme`.
 
 ```tsx
 const StockBadge = styled('span', {
@@ -274,9 +251,18 @@ const StockBadge = styled('span', {
 }));
 ```
 
-Define styled components at module level, never inside a component body (they would remount every render). Use the `sx` prop only for one-off tweaks.
+Don't export non-components from a component file: the `react-refresh/only-export-components` lint rule fails. Put shared styled pieces in their own file.
 
-## 7. Imports
+## 9. Formik + Yup forms (planned, not yet used)
+
+Formik 2.4.2 and Yup 1.2.0 are installed for the login and checkout forms. No form exists yet. Rules for when the first one is built:
+- Trim in the Yup schema, not in `onChange`. Run `schema.cast(values)` in `onSubmit`.
+- Type the form with `useFormik<FormValues>`; derive `FormValues` from `Yup.InferType`.
+- Spread `getFieldProps` on each `TextField`. Show errors only for touched fields.
+- Disable inputs and the submit button while `isSubmitting`. Return the promise from `onSubmit` (use `mutateAsync`).
+- Server validation is the source of truth; the Yup schema is for fast feedback. Error messages come from `COPY`.
+
+## 10. Imports
 
 - `@/` for anything from another folder.
 - `./` only for files in the same folder.
@@ -285,58 +271,46 @@ Define styled components at module level, never inside a component body (they wo
 ```ts
 // ❌
 import { PriceTag } from '../price-tag/PriceTag';
-import { useQueryCart } from '../../api/cart';
 
 // ✅
 import { PriceTag } from '@/components/price-tag/PriceTag';
-import { useQueryCart } from '@/api/cart';
-import { CartItemRow } from './CartItemRow';
+import { ProductCard } from './ProductCard';
 ```
 
-## 8. Testing with Vitest + React Testing Library
+## 11. Testing with Vitest + React Testing Library
 
-- Test files are `*.test.tsx`, next to the component.
-- Mock your own `api/` hooks with `vi.mock` and `vi.mocked`. Don't mock TanStack Query or Formik.
-- Never use `as unknown as`. Cast partial query results to the exact `UseQueryResult<Data, ApiError>` type.
-- For components that run real queries, wrap in a `QueryClientProvider` with `retry: false`.
+- Run with `npm run test -w web`. Test files are `*.test.ts(x)`, next to the code.
+- Import `describe`, `it`, `expect`, `vi`, `beforeEach` from `vitest` explicitly (no globals). `test/setup.ts` imports `@testing-library/jest-dom/vitest` and registers RTL `cleanup` after each test.
+- Render with `render` from `@/test/test-utils`. It wraps the UI in `QueryClientProvider` (`retry: false`), the app `ThemeProvider` and `MemoryRouter`; pass `{ route: '/?page=2' }` to set the initial URL. It also re-exports `screen`, `waitFor`, `within` and `fireEvent`.
+- Mock your own hooks with `vi.mock('@/services/api/products')` and `vi.mocked`. Never mock TanStack Query.
+- Never use `as unknown as`. Cast a partial query result straight to `ReturnType<typeof useQueryProducts>`.
 - Query priority: `getByRole`, then `getByLabelText`, then `getByText`, then `getByTestId`.
-- Test what the user sees (loading, error, submit, validation), not state or internals.
+- Test what the user sees (loading, error and retry, empty, success, URL-driven state), not internals.
+- jsdom lacks `window.scrollTo`: spy on it (`vi.spyOn(window, 'scrollTo').mockImplementation(() => {})`).
+- Mock `useAuth` the same way to test `PrivateRoute`.
 
 ```tsx
-vi.mock('@/api/products');
+vi.mock('@/services/api/products');
 
-const renderPage = () =>
-  render(
-    <MemoryRouter>
-      <ProductListPage />
-    </MemoryRouter>,
-  );
+type ProductsQuery = ReturnType<typeof useQueryProducts>;
 
-it('shows an error when products fail to load', () => {
+it('shows an error and retries', async () => {
+  const refetch = vi.fn();
   vi.mocked(useQueryProducts).mockReturnValue({
     data: undefined,
     isPending: false,
-    error: new ApiError(500, 'Server error'),
-  } as UseQueryResult<ProductList, ApiError>);
+    isError: true,
+    refetch,
+  } as ProductsQuery);
 
-  renderPage();
+  render(<ProductList />);
 
-  expect(screen.getByText('Server error')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: COPY.products.retry }));
+  expect(refetch).toHaveBeenCalledTimes(1);
 });
 ```
 
-Wrapper for real queries:
-
-```tsx
-function createWrapper() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-}
-```
-
-## 9. Common pitfalls and anti-patterns
+## 12. Common pitfalls and anti-patterns
 
 ```tsx
 // ❌ renders "0" when the cart is empty
@@ -347,31 +321,33 @@ function createWrapper() {
 ```
 
 - ❌ `any`, `@ts-ignore`. ✅ Real types, or `unknown` plus narrowing.
-- ❌ `export default` for components (pages only). ✅ Named exports.
+- ❌ `export default` outside `routes/`. ✅ Named exports.
 - ❌ `console.log` left in code. Never log customer data or tokens.
-- ❌ `dangerouslySetInnerHTML` with API data (product descriptions, reviews). ✅ Render as text.
-- ❌ Secrets in `import.meta.env`. Anything prefixed `VITE_` is shipped to the browser and public.
+- ❌ `dangerouslySetInnerHTML` or treating API strings as HTML. ✅ Render as text.
+- ❌ Secrets in `import.meta.env`. Anything prefixed `VITE_` is public.
+- ❌ Hard-coded user-visible strings. ✅ `COPY`.
+- ❌ `react-router-dom`, `baseUrl`, `../` imports.
+- ❌ Reading auth state outside `useAuth()`.
 - ❌ Using the checkout success redirect as proof of payment. ✅ Poll the order status.
 - ❌ Computing the amount to charge in the client. ✅ Display server-provided totals.
 - ❌ `useEffect` to fetch or to derive state. ✅ TanStack Query, or compute during render.
-- ❌ Array index as `key` for cart items. ✅ A stable id.
+- ❌ Array index as `key` for data rows (cart items, products). ✅ A stable id.
 
-## 10. Quick reference
+## 13. Quick reference
 
 | Task | Pattern |
 | --- | --- |
+| New route | Component in `routes/<name>/`, default export, entry in `ROUTES` with a `ROUTE_NAMES` path |
+| Login-only route | `loginRequired: true` on the `AppRoute` |
+| New feature embedded in a route | `modules/<feature>/` with `index.ts`, `components/`, `hooks/` |
 | New reusable component | `components/<kebab-name>/<Name>.tsx`, named export, `Props` interface |
-| New page | `pages/<Name>Page.tsx`, `export default function`, early returns |
-| Fetch a list or item | `useQuery<Resource>` in `api/<resource>.ts`, key `['resource', params]` |
+| Fetch a list or item | `useQuery<Resource>` in `services/api/<resource>/index.ts`, key `[apiUrls.x, params]` |
 | Change server data | `useMutation<Action><Resource>`, `<Response, Error, Variables>`, invalidate on success |
 | Dependent query | `enabled: Boolean(id)` |
-| HTTP errors | `apiFetch` throws `ApiError` |
-| Show a price | `<PriceTag price={…} />` |
-| Start checkout | `window.location.assign(checkoutUrl)` |
-| Confirm payment | Poll order with `refetchInterval` until `PAID` or `CANCELLED` |
-| Cart changed | `invalidateQueries({ queryKey: ['cart'] })`, disable on `isPending` |
-| Feature flag | `useFlag('flagName')` |
-| Form | `useFormik<FormValues>`, Yup `trim()`, `getFieldProps`, touched-only errors |
+| Shareable UI state | URL search params through a `use<Feature>Params` hook |
+| Show a price | `<PriceTag price={…} salePrice={…} />` |
+| Any user-visible text | `COPY.<area>.<key>` |
+| Auth state | `useAuth()` |
 | Styling | `styled()` + theme values, `shouldForwardProp` for custom props |
 | Cross-folder import | `@/…` (never `../`) |
-| Component test | `*.test.tsx`, `vi.mock('@/api/…')`, `getByRole` first |
+| Component test | `*.test.tsx`, `render` from `@/test/test-utils`, `vi.mock('@/services/api/…')`, `getByRole` first |

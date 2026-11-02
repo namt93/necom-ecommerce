@@ -19,4 +19,8 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    files: ['src/routes-config/handle.tsx', 'src/test/test-utils.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

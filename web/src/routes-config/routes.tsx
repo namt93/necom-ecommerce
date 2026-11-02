@@ -1,0 +1,17 @@
+import { AppLayout } from '@/components/app-layout/AppLayout';
+import { ROUTE_NAMES } from '@/config/routeNames';
+import NotFound from '@/routes/not-found';
+import ProductListPage from '@/routes/products';
+import type { AppRoute } from '@/routes-config/types';
+
+export const ROUTES: AppRoute[] = [
+  {
+    path: ROUTE_NAMES.home,
+    key: 'layout',
+    component: AppLayout,
+    routes: [
+      { path: ROUTE_NAMES.home, key: 'products', component: ProductListPage },
+      { path: '*', key: 'not-found', component: NotFound },
+    ],
+  },
+];

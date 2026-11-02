@@ -2,7 +2,7 @@
 
 Necom is a side-project e-commerce app built as a small microservice monorepo: three Express + TypeScript services and a React storefront. The plan is to add an API gateway and Stripe payments.
 
-> **Status:** 🚧 Work in progress. The monorepo, the service skeletons (health checks only), the web scaffold and the local PostgreSQL setup (Docker Compose, per-service database connection, migration scripts) exist. Everything else in this README is **planned**.
+> **Status:** 🚧 Work in progress. The monorepo, the service skeletons (health checks only), the anonymous product list in the web app and the local PostgreSQL setup (Docker Compose, per-service database connection, migration scripts) exist. Everything else in this README is **planned**.
 
 ## Architecture
 
@@ -30,7 +30,7 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
 | **User**    | Register, login, issue JWT, profile, feature flags        | 3013 | ✅ Skeleton (`/health` only) |
 | **Product** | Products, categories, prices, stock                       | 3012 | ✅ Skeleton (`/health` only) |
 | **Order**   | Cart, checkout, order status, Stripe payments + webhooks  | 3011 | ✅ Skeleton (`/health` only) |
-| **Web**     | Storefront UI                                             | 5173 | ✅ Vite scaffold           |
+| **Web**     | Storefront UI                                             | 5173 | ✅ Product list (anonymous) |
 | **Gateway** | Single entry point: routes `/api/users`, `/api/products`, `/api/orders` | 8080 | 📝 Planned |
 
 ### Design rules
@@ -70,7 +70,7 @@ Stripe → Order service
 | Runtime         | Node.js 22                                             | ✅ In use  |
 | Monorepo        | npm workspaces (`packages/*`, `services/*`, `web`)     | ✅ In use  |
 | Backend         | Express 5 + TypeScript (ESM, strict), `tsx watch` in dev | ✅ In use |
-| Frontend        | React + TypeScript + Vite                              | ✅ In use  |
+| Frontend        | React 18 + TypeScript + Vite, Material UI 5, TanStack Query, React Router 7, Vitest | ✅ In use  |
 | Linting / format | ESLint (flat config, typescript-eslint) + Prettier    | ✅ In use  |
 | Gateway         | NGINX                                                  | 📝 Planned |
 | Database        | PostgreSQL 17, Sequelize, umzug migrations             | ✅ In use  |
@@ -169,8 +169,12 @@ Only the product service is on this layout so far. Its baseline has `categories`
 ### Run the web app
 
 ```bash
+cp web/.env.example web/.env      # optional: VITE_ASSET_BASE is the base URL for product images (empty by default)
 npm run dev -w web                # http://localhost:5173
+npm run test -w web               # Vitest + React Testing Library
 ```
+
+The home page is the product list: search, sort and pagination, with the state in the URL (`?search=`, `?sort=newest|name-asc|name-desc`, `?page=`). Visitors don't log in. The dev server proxies `/api/products` to the product service on port 3012, so start it too (`npm run dev -w services/product`). Login is planned; the code has the seams for it but no login feature yet. `web/src` is organised as described in `AGENTS.md`.
 
 ### Checks
 
@@ -235,6 +239,7 @@ Terraform will live in `infra/terraform/`:
 - [x] Monorepo scaffold (npm workspaces, TypeScript, ESLint, Prettier)
 - [x] Service skeletons with `/health` (user, product, order)
 - [x] Web scaffold (React + Vite)
+- [x] Web: anonymous product list (search, sort, pagination)
 - [x] Docker Compose for local development (PostgreSQL)
 - [x] PostgreSQL, one database per service (connection and migration scripts; tables come with each service)
 - [ ] User service: register / login / JWT

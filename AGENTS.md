@@ -39,7 +39,7 @@ AI-agnostic guidance for working in this repository.
 - Only the Order service talks to Stripe. Cart and payments are modules inside the Order service, not separate services.
 - Orders store a snapshot of the product name and price at purchase time.
 - API gateway (planned): NGINX on port 8080. It validates the JWT and forwards the user id in the `X-User-Id` header.
-- Until the gateway exists, the web app reaches services through Vite's dev proxy (`server.proxy` in `web/vite.config.ts`). The proxy isn't configured yet.
+- Until the gateway exists, the web app reaches services through Vite's dev proxy (`server.proxy` in `web/vite.config.ts`). Only `/api/products` is proxied so far, to port 3012 with the path unchanged, because the product service serves everything under `/api` (for example `/api/health`, `/api/products`). Add one entry per service as the web app starts calling it.
 - `packages/shared` is for plumbing only: logger, errors, auth middleware, and the types services send each other. Never put business logic or database models in it.
 - `packages/flags` is for feature flags:
   - Declare every flag in the definitions file, with a safe default of `false`.
@@ -57,14 +57,14 @@ src/
   index.ts        start the server
   app.ts          Express app, routes, error handler
   config.ts       read and validate env vars
-  db.ts           Sequelize connection
-  modules/<feature>/
-    <feature>.routes.ts
-    <feature>.controller.ts   HTTP only (read req, send res)
-    <feature>.service.ts      business logic
-    <feature>.repository.ts   database access
-    <feature>.schema.ts       request validation
-  clients/        HTTP calls to other services
+  db.ts           Sequelize connection, registers the models
+  models/         sequelize-typescript table classes, shared by resources
+  resources/<resource>/
+    routes/         map a URL to a controller
+    controllers/    HTTP only (validate req, call the service, send res), one file per action
+    services/       business logic and response types, never touches models
+    models/         database access, the only layer that imports the table models in src/models
+    schemas/        zod request validation, imports no other layer
 db/
   migrate.ts      CLI behind the db:migrate scripts (up, down)
   migrations/     this service's database only
@@ -73,7 +73,8 @@ db/
     <YYYYMMDDHHmmss>-<name>.ts   later changes, each with up and down
 ```
 
-- Group code by feature inside `modules/`, not by layer.
+- Group code by resource, then by layer, inside `resources/`.
+- Add `src/clients/` only when a service first calls another service (Order will call Product).
 
 ## Database migrations
 
@@ -96,9 +97,45 @@ db/
   - kebab-case for directories
 - Formatting: Prettier with single quotes (`.prettierrc`).
 - Linting: ESLint flat config with typescript-eslint. The root config is `eslint.config.mjs`; `web/` has its own `eslint.config.js`.
-- Web app (`web/`, React + TypeScript + Vite):
-  - Organize `web/src/` into `api/` (fetch functions), `pages/`, `components/`, `hooks/` and `types/`.
+- Web app (`web/`, React 18 + TypeScript + Vite + Material UI 5 + TanStack Query 5 + React Router 7 in library mode):
   - Call only `/api/...` paths, never a service port directly.
+  - Imports use `@/` across folders and `./` only within one folder, never `../`. Import from `react-router`, never `react-router-dom`.
+  - Route components (`routes/`) use default exports. Everything else uses named exports.
+  - No code comments, no `any`, and every user-visible string lives in `constants/copy.ts` (Vietnamese).
+  - Layout of `web/src/`:
+
+    ```
+    main.tsx                entry: createRoot, StrictMode, <App />
+    App.tsx                 providers: QueryClient (+ devtools) > StyledEngineProvider > ThemeProvider > ErrorBoundary > CssBaseline > BrowserRouter > <Root />
+    config.ts               reads import.meta.env (VITE_ASSET_BASE). VITE_ variables are public, never put secrets in them
+    routes/                 page-level views, default exports (Root.tsx, not-found.tsx, products/)
+    routes-config/          the route table: routes.tsx (ROUTES), types.ts (AppRoute), handle.tsx (RenderRoutes, renderRoute), PrivateRoute.tsx
+    modules/<feature>/      multi-file features embedded in routes: index.ts (single entry), components/, hooks/
+    components/<name>/      shared generic UI, one folder per component
+    hooks/                  generic hooks (useDebouncedValue)
+    services/request.ts     axios instance, apiUrls, typed get, AppQueryOptions
+    services/api/<resource>/index.ts   TanStack hooks (useQuery<Resource>), no bare fetchers
+    services/auth/useAuth.ts           the only thing callers use for auth state
+    config/routeNames.ts    ROUTE_NAMES path constants
+    constants/copy.ts       every user-visible string
+    theme/theme.ts          MUI createTheme
+    types/                  hand-written API types, matching the services
+    utils/                  pure helpers (formatPrice)
+    test/                   setup.ts, test-utils.tsx
+    ```
+
+  - What goes where:
+    - `routes/` holds what a URL renders. `modules/` holds multi-file features that routes embed. `components/` holds generic UI reused across features.
+    - Data hooks live in `services/api/<resource>/index.ts`, not next to components.
+    - A route is `{ path, key, loginRequired?, component?, routes? }` in `routes-config/routes.tsx`. A route without `component` renders `<Outlet />`.
+    - Use Material UI directly. No custom design-system package or wrapper library.
+    - Tests sit next to the code (`*.test.ts(x)`), import `describe`, `it`, `expect`, `vi` from `vitest`, and render through `@/test/test-utils`. Mock your own hooks (`vi.mock('@/services/api/products')`), never TanStack Query.
+  - Login (planned): not built yet. There are four seams, so login changes only their insides:
+    1. `useAuth()` in `services/auth/useAuth.ts` returns `{ isAuthenticated, user }` and is anonymous-only today. Callers depend on this hook only.
+    2. `renderRoute` wraps a route in `PrivateRoute` when `loginRequired` is true. `PrivateRoute` redirects to `ROUTE_NAMES.login` with `state.returnTo`. No route uses it yet.
+    3. `ROUTE_NAMES.login` is `/login`. There is no login page yet.
+    4. `services/request.ts` exports the axios instance, so a request interceptor can attach a token.
+    When login arrives: `useAuth` reads real state, a login page is added to `ROUTES`, and the interceptor attaches the token. Nothing else changes. Token storage is still undecided (see the security review skill).
 
 ## Commands
 
@@ -111,23 +148,24 @@ Only these work today. Don't invent others.
 - `npm run db:migrate -w services/<name>`: run pending migrations from `services/<name>/db/migrations/`.
 - `npm run db:migrate:undo -w services/<name>`: revert the last migration.
 - `npm run dev -w web` (serves http://localhost:5173).
+- `npm run test -w web`: run the web tests once (Vitest).
 - `npm run build`, `npm run type-check`, `npm run lint`: run across all workspaces.
 - `npm i <pkg> -w services/<name>`: install a dependency into one workspace.
 
 Notes:
 - `npm run type-check` skips `web/`, which has no `type-check` script. `npm run build` type-checks `web/` through `tsc -b`.
-- Don't use `npm test`. There's no test runner, and the placeholder packages' default `test` scripts make it fail.
+- Don't use the root `npm test`. The placeholder packages' default `test` scripts make it fail. Only `web/` has a test runner; use `npm run test -w web`.
 
 ## Current status
 
-- Built so far: the scaffold, `GET /health` on each service, the Vite starter app, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. The user and order databases have no tables yet.
+- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. The user and order databases have no tables yet. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with the login seams in place but no login. The product database has no seed data yet.
 - Planned next, in order:
-  1. Product service and the product pages
+  1. Rest of the product service and the product pages (detail endpoint, categories endpoint, category filter)
   2. User service: register, login, JWT
   3. NGINX gateway
   4. Order service: cart, then checkout, then Stripe
 - Later: feature flags, and Terraform under `infra/terraform/`.
-- There's no CI and no test runner yet. Don't reference them as if they exist.
+- There's no CI, and the services have no test runner. Don't reference them as if they exist.
 
 ## Working style
 

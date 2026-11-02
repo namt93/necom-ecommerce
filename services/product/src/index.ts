@@ -1,12 +1,6 @@
-import express from 'express';
+import { app } from './app.js';
 import { config } from './config.js';
 import { connectDb } from './db.js';
-
-const app = express();
-
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'product' });
-});
 
 await connectDb();
 
