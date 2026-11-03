@@ -7,17 +7,19 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
 ## Architecture
 
 ```
-          Web (React + Vite)
+          Web (React + Vite) ──── login ────▶ Auth0                  (planned)
                  │
                  ▼
          ┌───────────────┐
-         │  API Gateway  │   NGINX: routing + JWT validation   (planned)
+         │  API Gateway  │   NGINX: routing, TLS, security headers   (planned)
          └───────┬───────┘
        ┌─────────┼───────────┐
        ▼         ▼           ▼
       User     Product     Order ◀──── Stripe webhooks        (planned)
      Service   Service    Service ────▶ Stripe API            (planned)
        │         │           │
+       │         │           │    each service verifies Auth0
+       │         │           │    access tokens itself (planned)
        └─────────┼───────────┘
                  ▼
      PostgreSQL (one DB per service)                (no tables yet)
@@ -27,7 +29,7 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
 
 | Service     | Responsibility                                            | Port | Status                    |
 |-------------|-----------------------------------------------------------|------|---------------------------|
-| **User**    | Register, login, issue JWT, profile, feature flags        | 3013 | ✅ Skeleton (`/health` only) |
+| **User**    | Profile, roles, saved addresses, feature flags (planned). Login is handled by Auth0 | 3013 | ✅ Skeleton (`/health` only) |
 | **Product** | Products, categories, prices, stock                       | 3012 | ✅ Skeleton (`/health` only) |
 | **Order**   | Cart, checkout, order status, Stripe payments + webhooks  | 3011 | ✅ Skeleton (`/health` only) |
 | **Web**     | Storefront UI                                             | 5173 | ✅ Product list (anonymous) |
@@ -37,8 +39,19 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
 
 1. **Database per service.** Each service owns its own database, and no service reads another service's tables.
 2. **REST only.** Services talk to each other over plain HTTP. There's no message broker for now.
-3. **Auth at the gateway.** The gateway validates the JWT and forwards the user id to services in the `X-User-Id` header.
+3. **Each service verifies the Auth0 token itself (planned).** Services check the access token's signature, issuer, audience and expiry with `express-oauth2-jwt-bearer`, and read the user id from the token's `sub` (never the email). The gateway doesn't authenticate, and there is no `X-User-Id` header.
 4. **Only the Order service talks to Stripe.** No other service holds Stripe keys.
+
+## Authentication and authorization (planned)
+
+Nothing here is built yet, and Auth0 isn't set up.
+
+- [Auth0](https://auth0.com) handles sign-up, login, social login, password reset and email verification, and issues the tokens. Our services never see or store a password.
+- Each service verifies the Auth0 access token itself and identifies the user by the token's `sub`.
+- Every query on user-owned data (cart, orders, addresses) filters by `sub`. Someone else's resource returns 404.
+- The user service keeps a `users` table keyed by `sub` with a `customer` or `admin` role, created on the first `GET /users/me`. Admin-only endpoints ask the user service for the role and deny the request if it can't be reached. A single `requireAdmin` middleware in the calling service makes that check and caches the role for up to a minute, never caching a failure as an allow.
+- Hiding UI in the web app is not security. The server always enforces access.
+- Web token storage is undecided: in memory (the Auth0 SPA SDK default) is safer; refresh tokens in `localStorage` would be a deliberate trade-off against XSS.
 
 ## Checkout flow with Stripe (planned)
 
@@ -73,6 +86,7 @@ Stripe → Order service
 | Frontend        | React 18 + TypeScript + Vite, Material UI 5, TanStack Query, React Router 7, Vitest | ✅ In use  |
 | Linting / format | ESLint (flat config, typescript-eslint) + Prettier    | ✅ In use  |
 | Gateway         | NGINX                                                  | 📝 Planned |
+| Authentication  | Auth0                                                  | 📝 Planned |
 | Database        | PostgreSQL 17, Sequelize, umzug migrations             | ✅ In use  |
 | Payments        | Stripe Checkout + webhooks                             | 📝 Planned |
 | Local environment | Docker Compose (PostgreSQL)                          | ✅ In use  |
@@ -210,11 +224,21 @@ Service `.env` (`services/<name>/.env`, copy from `.env.example`):
 | `DB_NAME`               | The service's own database                   | `user_db`                                        | ✅ In use  |
 | `DB_USER`               | The service's own role                       | `user_svc`                                       | ✅ In use  |
 | `DB_PASSWORD`           | That role's password                         | `change-me-user`                                 | ✅ In use  |
-| `JWT_SECRET`            | Secret used to sign and verify JWTs          | `change-me`                                      | 📝 Planned |
+| `AUTH0_ISSUER_BASE_URL` | Auth0 tenant URL that issues access tokens   | `https://<tenant>.auth0.com/`                    | 📝 Planned |
+| `AUTH0_AUDIENCE`        | API identifier the access token must target  | `https://api.<your-domain>`                      | 📝 Planned |
 | `STRIPE_SECRET_KEY`     | Stripe secret key (Order service only)       | `sk_test_...`                                    | 📝 Planned |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret for verifying Stripe webhooks | `whsec_...`                                      | 📝 Planned |
 | `CHECKOUT_SUCCESS_URL`  | Where Stripe redirects after payment         | `http://localhost:5173/checkout/success`         | 📝 Planned |
 | `CHECKOUT_CANCEL_URL`   | Where Stripe redirects on cancel             | `http://localhost:5173/cart`                     | 📝 Planned |
+
+Web `.env` (`web/.env`, copy from `web/.env.example`). `VITE_` values ship to the browser, so they are public, never secrets:
+
+| Variable               | Description                                  | Example                       | Status     |
+|------------------------|----------------------------------------------|-------------------------------|------------|
+| `VITE_ASSET_BASE`      | Base URL for product images (optional)       | *(empty)*                     | ✅ In use  |
+| `VITE_AUTH0_DOMAIN`    | Auth0 tenant domain                          | `<tenant>.auth0.com`          | 📝 Planned |
+| `VITE_AUTH0_CLIENT_ID` | Auth0 application's public client id         | `<client-id>`                 | 📝 Planned |
+| `VITE_AUTH0_AUDIENCE`  | API identifier to request tokens for         | `https://api.<your-domain>`   | 📝 Planned |
 
 > Never commit real keys or passwords. `.env` files are git-ignored; only `.env.example` files are committed.
 
@@ -242,7 +266,8 @@ Terraform will live in `infra/terraform/`:
 - [x] Web: anonymous product list (search, sort, pagination)
 - [x] Docker Compose for local development (PostgreSQL)
 - [x] PostgreSQL, one database per service (connection and migration scripts; tables come with each service)
-- [ ] User service: register / login / JWT
+- [ ] Auth0 login (web app and token verification in services)
+- [ ] User service: profile and roles
 - [ ] Product service: products and stock
 - [ ] Order service: cart and checkout
 - [ ] Order service: Stripe Checkout + webhooks

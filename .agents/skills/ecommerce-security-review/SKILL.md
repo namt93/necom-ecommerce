@@ -6,14 +6,16 @@ description: Security review checklist for this e-commerce app, based on the OWA
 # E-commerce security review
 
 - Services: `user`, `product`, `order` (Express 5 + TypeScript, ESM). Each has its own PostgreSQL database via Sequelize.
-- Planned gateway: NGINX, the only public entry point. It validates the JWT and forwards the user id in `X-User-Id`.
-- Several choices aren't made yet (validation library, logger, web token storage). Check each service's `package.json` and match what is installed. Where nothing is decided, follow the rule without assuming a library.
+- Planned: Auth0 does authentication (passwords, social login, reset, verification, token issuing). Our services never see, store or hash a password.
+- Planned: each service verifies the Auth0 access token itself with `express-oauth2-jwt-bearer`. The gateway doesn't authenticate, and there is no `X-User-Id` header.
+- The user id is the verified token's `sub`, never the email. Tables store `user_id` as the `sub` text.
+- The open question is web token storage (section 3). For other libraries, check each service's `package.json` and match what is installed. Where nothing is decided, follow the rule without assuming a library.
 - Code examples carry no comments except the ❌/✅ labels.
 
 ## 1. Personal data
 
 - **Customer personal data:** name, email, phone, shipping and billing address, IP address, order history.
-- **Secrets:** passwords, password hashes, JWTs, Stripe keys, webhook secrets.
+- **Secrets:** access tokens and the `Authorization` header, Stripe keys, webhook secrets. Passwords never reach our services.
 - Log ids only: `userId`, `orderId`, `productId`, Stripe event id. Never personal data or secrets.
 - No `console.log` in service code.
 
@@ -53,68 +55,58 @@ const { productId, quantity } = schema.parse(req.body);
 
 ## 3. Authentication
 
-- Hash passwords with bcrypt or argon2. Never return the hash from an API.
-- JWTs: short expiry, secret from the environment, always verify signature and expiry.
-- Login returns the same error for "unknown email" and "wrong password".
-- Rate-limit login and register (for example `express-rate-limit`).
-- **Web token storage is undecided.** Trade-off: `localStorage` is readable by any XSS; `httpOnly` + `secure` + `sameSite` cookies are not readable by scripts but need CSRF protection. Whichever is chosen must be done fully.
+- **Auth0 handles credentials (planned).** A service contains no password handling. Flag any `bcrypt`, `argon2` or password column found in a service.
+- Verify the Auth0 access token on every protected route with `express-oauth2-jwt-bearer`: signature (through the issuer's JWKS), issuer, audience and expiry.
+- Never `jwt.decode` without verifying. Never accept a token issued for another audience.
+- Never log tokens or the `Authorization` header.
+- Brute-force protection for login is Auth0's job. Keep rate limiting (for example `express-rate-limit`) for our own public endpoints.
+- **Web token storage is undecided.** The Auth0 SPA SDK manages tokens. Keeping them in memory (the SDK default) is the safer choice. Keeping refresh tokens in `localStorage` is a conscious trade-off, because any XSS can read them. Decide when login is built.
 
 ```ts
 // ❌
-if (!user) return res.status(404).json({ message: 'Email not found' });
-if (!match) return res.status(401).json({ message: 'Wrong password' });
+const { sub } = jwt.decode(token) as JwtPayload;
 
 // ✅
-if (!user || !(await verifyPassword(password, user.passwordHash))) {
-  throw new UnauthorizedError('Invalid email or password');
-}
+router.use(auth({ issuerBaseURL: config.auth0IssuerBaseUrl, audience: config.auth0Audience }));
+const sub = req.auth?.payload.sub;
 ```
 
-```ts
-// ❌
-jwt.decode(token);
-
-// ✅
-jwt.verify(token, config.jwtSecret);
-```
-
-- [ ] Passwords hashed; hash never in a response
-- [ ] Same login error for both failures
-- [ ] JWT verified, with expiry
-- [ ] Rate limit on login and register
+- [ ] No password handling in services (no `bcrypt`, `argon2` or password columns)
+- [ ] Access token verified on every protected route: signature, issuer, audience, expiry
+- [ ] No unverified `jwt.decode` used as identity
+- [ ] No tokens or `Authorization` header in logs
+- [ ] Rate limit on our own public endpoints
 
 ## 4. Authorization
 
-**Broken access control is the top risk.** Every query for user-owned data (cart, orders, addresses) is filtered by the authenticated user id.
+**Broken access control is the top risk.** Every query for user-owned data (cart, orders, addresses) is filtered by the verified token's `sub`.
+
+- **The user id comes only from the verified token's `sub`.** Never from a header, the body or the query string. The examples in this skill use `userId` for this value.
 
 ```ts
 // ❌
-const order = await Order.findByPk(req.params.id);
+const userId = req.header('X-User-Id') ?? req.body.userId;
 
 // ✅
+const userId = req.auth?.payload.sub;
+if (!userId) throw new UnauthorizedError('Unauthorized');
 const order = await Order.findOne({ where: { id: req.params.id, userId } });
 if (!order) throw new NotFoundError('Order not found');
 ```
 
 - Return 404, not 403, for other users' resources.
-- Admin-only actions (create, update or delete products) need a role check.
-- **Trusting `X-User-Id`:**
-  - Services trust it only because they are reachable only through the gateway.
-  - The gateway must strip any client-sent `X-User-Id` before setting its own.
-  - Service ports must not be published publicly.
+- **Admin-only actions** (managing the catalog) check the role through the user service (`GET /users/me`, forwarding the caller's token, via `src/clients/`). If the user service is unreachable or errors, deny the request. Customer endpoints don't call the user service.
+  - Every admin check goes through one `requireAdmin` middleware in that service (`src/middleware/requireAdmin.ts`), not in `packages/shared`. Routes never read roles or call the user service themselves.
+  - `requireAdmin` caches the role in memory by `sub` for 30 to 60 seconds and never caches a failure as an allow. A demoted admin keeps access for at most that long.
+- Hiding UI in the web app (`loginRequired`, route permissions) isn't access control. The server always enforces.
+- Service ports must not be published publicly.
 
-```ts
-// ❌
-const userId = req.body.userId;
-
-// ✅
-const userId = Number(req.header('X-User-Id'));
-```
-
-- [ ] Every user-owned query includes the user id
+- [ ] Every user-owned query filters by `sub`
 - [ ] 404 for foreign resources
-- [ ] Role check on admin actions
-- [ ] Gateway strips and sets `X-User-Id`; service ports not public
+- [ ] User id read only from the verified token, never a header, body or query
+- [ ] Admin actions check the role through the user service and fail closed
+- [ ] Admin actions go through `requireAdmin`; role cache lasts at most a minute and never caches failures as allow
+- [ ] Service ports not public
 
 ## 5. Payment and business-logic security
 
@@ -275,13 +267,13 @@ const res = await fetch(`${config.productServiceUrl}/products/${productId}`);
 
 | Risk | How this project addresses it |
 |---|---|
-| A01 Broken access control | User-scoped queries, 404 for foreign resources, role checks, gateway-only service access (planned) |
-| A02 Cryptographic failures | Hashed passwords, JWT secret from env, HTTPS and HSTS (planned) |
+| A01 Broken access control | Queries scoped by the token's `sub`, admin role checked through the user service (fails closed), 404 for foreign resources |
+| A02 Cryptographic failures | Passwords never reach our services (Auth0, planned); no token-signing secrets, services only verify with Auth0's public keys; HTTPS and HSTS (planned) |
 | A03 Injection | Sequelize parameterization, `replacements`, allowlists, input validation |
 | A04 Insecure design | Server-side pricing, webhook-only `PAID`, atomic stock updates |
 | A05 Security misconfiguration | Validated `config.ts`, no public service ports (planned), security headers (planned) |
 | A06 Vulnerable components | `npm audit`, committed lockfile, reviewed new packages |
-| A07 Authentication failures | Uniform login error, short-lived JWTs, rate limiting |
+| A07 Authentication failures | Login, including brute-force protection, handled by Auth0 (planned); services verify every access token |
 | A08 Integrity failures | Stripe signature verification, idempotent webhook, validated inter-service responses |
 | A09 Logging failures | Ids-only logs, no personal data, central logger (planned) |
 | A10 SSRF | Config-only base URLs, no client-supplied fetch targets |
@@ -292,7 +284,7 @@ Any "yes" means stop and fix before committing:
 
 - Is personal data or a secret logged or leaked in an error?
 - Is there a hardcoded secret?
-- Is any query on user-owned data not scoped to the user?
+- Is any query on user-owned data not scoped to the token's `sub`, or is the user id read from anything else?
 - Is a client-supplied price or total trusted?
 - Is a webhook handled without signature verification?
 - Is any input unvalidated?
@@ -311,6 +303,8 @@ const order = await Order.findOne({ where: { id: req.params.id, userId } });
 if (!order) throw new NotFoundError('Order not found');
 res.json(order);
 ```
+
+Here `userId` is the verified token's `sub` (section 4).
 
 **Price tampering in checkout**
 

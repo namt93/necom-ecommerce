@@ -18,7 +18,7 @@ AI-agnostic guidance for working in this repository.
 - Use Stripe test-mode keys only (`sk_test_...`).
 - Never log passwords, JWTs, Stripe secrets, or customer personal data (emails, addresses, phone numbers).
 - Validate all input at service boundaries.
-- Hash passwords. Never return password hashes from an API.
+- We never store or handle passwords; Auth0 does (planned). Never add a password column or password hashing to a service.
 - Never handle card data. Stripe Checkout's hosted page collects it.
 - Stripe webhook:
   - Verify the `Stripe-Signature` header against the raw request body.
@@ -38,15 +38,31 @@ AI-agnostic guidance for working in this repository.
 - Services talk to each other only over REST. Put every call to another service in the calling service's `src/clients/` folder.
 - Only the Order service talks to Stripe. Cart and payments are modules inside the Order service, not separate services.
 - Orders store a snapshot of the product name and price at purchase time.
-- API gateway (planned): NGINX on port 8080. It validates the JWT and forwards the user id in the `X-User-Id` header.
+- API gateway (planned): NGINX on port 8080. It handles routing, TLS, security headers and rate limiting. It doesn't do authentication.
 - Until the gateway exists, the web app reaches services through Vite's dev proxy (`server.proxy` in `web/vite.config.ts`). Only `/api/products` is proxied so far, to port 3012 with the path unchanged, because the product service serves everything under `/api` (for example `/api/health`, `/api/products`). Add one entry per service as the web app starts calling it.
-- `packages/shared` is for plumbing only: logger, errors, auth middleware, and the types services send each other. Never put business logic or database models in it.
+- `packages/shared` is for plumbing only: logger, errors, the token verification middleware, and the types services send each other. Never put business logic or database models in it.
 - `packages/flags` is for feature flags:
   - Declare every flag in the definitions file, with a safe default of `false`.
   - Services use `isEnabled(flag, { userId })`. The web app uses `useFlag`.
   - Flag values live in `config/flags.json`.
   - Remove a flag once its feature is fully rolled out.
 - Both packages are empty placeholders today (only a `package.json`).
+
+## Authentication and authorization (planned)
+
+All of this is planned. Nothing is built, and Auth0 isn't set up.
+
+- Auth0 does authentication: it stores and hashes passwords, handles social login, password reset and email verification, and issues tokens. Our services never see, store or hash a password.
+- Each service verifies the Auth0 access token itself with `express-oauth2-jwt-bearer`: signature (through the issuer's JWKS), issuer, audience and expiry. The middleware will live in `packages/shared`.
+- There is no `X-User-Id` header. A service reads the user from the verified token.
+- The user id is the token's `sub`, never the email. Tables that point at a user store `user_id` as the `sub` text.
+- Ownership checks live in each service. Every query on user-owned data (cart, orders, addresses) filters by `sub`, and a foreign resource returns 404.
+- Roles live in the user service: a `users` table keyed by `sub`, with `role` `customer` or `admin`. The row is created (role `customer`) the first time someone calls `GET /users/me`.
+  - Admin-only endpoints (managing the catalog) ask the user service for the role through the calling service's `src/clients/` (`GET /users/me`, forwarding the caller's token). If the user service is unreachable, deny the request. Every admin check goes through one `requireAdmin` middleware in the service that has admin endpoints (the product service first), at `src/middleware/requireAdmin.ts`, using that service's user-service client. Routes never read roles or call the user service themselves. `requireAdmin` stays in the service, not in `packages/shared`; extract a generic part only if a second service needs admin checks. It caches the role in memory by `sub` for 30 to 60 seconds, so a burst of admin requests makes one call, and never caches a failure as an allow. A demoted admin keeps access for at most the cache lifetime, which is acceptable.
+  - Customer endpoints don't call the user service.
+  - Permission checks in the web app (`loginRequired`, route permissions) only hide UI. The server always enforces.
+- The user service handles profile, roles, later saved addresses, and `GET /users/me/flags`. It doesn't register users, log them in, hash passwords or issue JWTs.
+- Web token storage is undecided. The Auth0 SPA SDK manages tokens. Keeping them in memory (the SDK default) is the safer choice. Keeping refresh tokens in `localStorage` is a conscious trade-off against XSS. Decide when login is built.
 
 ## Service folder layout
 
@@ -59,6 +75,7 @@ src/
   config.ts       read and validate env vars
   db.ts           Sequelize connection, registers the models
   models/         sequelize-typescript table classes, shared by resources
+  middleware/     cross-resource Express middleware, for example requireAdmin
   resources/<resource>/
     routes/         map a URL to a controller
     controllers/    HTTP only (validate req, call the service, send res), one file per action
@@ -135,7 +152,7 @@ db/
     2. `renderRoute` wraps a route in `PrivateRoute` when `loginRequired` is true. `PrivateRoute` redirects to `ROUTE_NAMES.login` with `state.returnTo`. No route uses it yet.
     3. `ROUTE_NAMES.login` is `/login`. There is no login page yet.
     4. `services/request.ts` exports the axios instance, so a request interceptor can attach a token.
-    When login arrives: `useAuth` reads real state, a login page is added to `ROUTES`, and the interceptor attaches the token. Nothing else changes. Token storage is still undecided (see the security review skill).
+    When login arrives: `useAuth` wraps the Auth0 SPA SDK, a login page is added to `ROUTES`, and the request interceptor attaches the access token. Nothing else changes. For token storage, see "Authentication and authorization (planned)".
 
 ## Commands
 
@@ -160,10 +177,11 @@ Notes:
 
 - Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. The user and order databases have no tables yet. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with the login seams in place but no login. The product database has no seed data yet.
 - Planned next, in order:
-  1. Rest of the product service and the product pages (detail endpoint, categories endpoint, category filter)
-  2. User service: register, login, JWT
-  3. NGINX gateway
+  1. Product service and the product pages (in progress: detail endpoint, categories endpoint, category filter)
+  2. Auth0 login: the web app logs in, services verify tokens
+  3. User service: profile and roles
   4. Order service: cart, then checkout, then Stripe
+  5. NGINX gateway
 - Later: feature flags, and Terraform under `infra/terraform/`.
 - There's no CI, and the services have no test runner. Don't reference them as if they exist.
 
