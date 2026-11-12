@@ -8,8 +8,8 @@ type PaginationItemType =
   | 'end-ellipsis';
 
 export const COPY = {
-  brand: 'Thời Trang Nam',
-  footer: 'Thời Trang Nam - thời trang nam cho mọi ngày.',
+  brand: 'Necom',
+  footer: 'Necom - đơn giản phong cách',
   loading: 'Đang tải',
   products: {
     heading: 'Sản phẩm',

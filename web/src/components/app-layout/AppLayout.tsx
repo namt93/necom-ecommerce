@@ -8,6 +8,7 @@ import {
 } from '@mui/material';
 import { Link as RouterLink, Outlet } from 'react-router';
 import { ROUTE_NAMES } from '@/config/routeNames';
+import logo from '@/assets/img/necom-logo.svg';
 import { COPY } from '@/constants/copy';
 
 export function AppLayout() {
@@ -24,12 +25,15 @@ export function AppLayout() {
           <Link
             component={RouterLink}
             to={ROUTE_NAMES.home}
-            variant="h6"
-            color="primary"
             underline="none"
-            fontWeight={700}
+            sx={{ display: 'flex', alignItems: 'center' }}
           >
-            {COPY.brand}
+            <Box
+              component="img"
+              src={logo}
+              alt={COPY.brand}
+              sx={{ height: 36, width: 'auto', display: 'block' }}
+            />
           </Link>
         </Toolbar>
       </AppBar>

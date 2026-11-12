@@ -141,6 +141,7 @@ db/
     theme/theme.ts          MUI createTheme
     types/                  hand-written API types, matching the services
     utils/                  pure helpers (formatPrice)
+    assets/img/             images that components import (necom-logo.svg). Files that need a fixed URL, like favicon.svg, stay in web/public/
     test/                   setup.ts, test-utils.tsx
     ```
 

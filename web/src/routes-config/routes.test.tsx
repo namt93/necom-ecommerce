@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@/test/test-utils';
+import { render, screen, within } from '@/test/test-utils';
 import { COPY } from '@/constants/copy';
 import { useQueryProducts } from '@/services/api/products';
 import { RenderRoutes } from './handle';
@@ -22,7 +22,9 @@ describe('ROUTES', () => {
   it('renders the product list inside the layout at the root URL', () => {
     render(<RenderRoutes routes={ROUTES} />, { route: '/' });
 
-    expect(screen.getByRole('banner')).toHaveTextContent(COPY.brand);
+    expect(
+      within(screen.getByRole('banner')).getByRole('img', { name: COPY.brand }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: COPY.products.heading }),
     ).toBeInTheDocument();
@@ -31,7 +33,9 @@ describe('ROUTES', () => {
   it('renders the not-found page for an unknown URL inside the layout', () => {
     render(<RenderRoutes routes={ROUTES} />, { route: '/does-not-exist' });
 
-    expect(screen.getByRole('banner')).toHaveTextContent(COPY.brand);
+    expect(
+      within(screen.getByRole('banner')).getByRole('img', { name: COPY.brand }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: COPY.notFound.title }),
     ).toBeInTheDocument();
