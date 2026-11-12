@@ -8,7 +8,8 @@
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.db.json",
     "lint": "eslint src db",
     "db:migrate": "tsx db/migrate.ts up",
-    "db:migrate:undo": "tsx db/migrate.ts down"
+    "db:migrate:undo": "tsx db/migrate.ts down",
+    "db:seed": "tsx db/seed.ts"
   },
   "keywords": [],
   "author": "",

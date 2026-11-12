@@ -1,4 +1,5 @@
 import {
+  AllowNull,
   BelongsTo,
   Column,
   CreatedAt,
@@ -25,6 +26,10 @@ export class Product extends Model {
 
   @Column(DataType.STRING(255))
   name!: string;
+
+  @AllowNull
+  @Column(DataType.TEXT)
+  description!: string | null;
 
   @Column(DataType.BOOLEAN)
   isActive!: boolean;

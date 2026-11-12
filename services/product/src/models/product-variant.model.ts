@@ -20,6 +20,12 @@ export class ProductVariant extends Model {
   @Column(DataType.UUID)
   productId!: string;
 
+  @Column(DataType.STRING(64))
+  sku!: string;
+
+  @Column(DataType.STRING(255))
+  name!: string;
+
   @Column(DataType.INTEGER)
   price!: number;
 

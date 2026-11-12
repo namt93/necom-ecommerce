@@ -109,7 +109,7 @@ ecommerce/
 │   ├── product/              # Express service, port 3012
 │   └── order/                # Express service, port 3011
 │                             #   each has .env.example, src/config.ts, src/db.ts and a migration runner
-#   (product: db/migrate.ts and db/migrations/, user and order: src/migrate.ts)
+#   (product: db/migrate.ts and db/migrations/, plus the db/seed.ts seed; user and order: src/migrate.ts)
 ├── web/                      # React + Vite storefront
 ├── .env.example              # Docker Compose settings (copy to .env)
 ├── docker-compose.yml        # PostgreSQL for local development
@@ -180,6 +180,37 @@ Migrations live in `services/<name>/db/migrations/`: a frozen SQL baseline in `f
 
 Only the product service is on this layout so far. Its baseline has `categories`, `products`, `product_variants` (SKU, `price`, `sale_price` and `stock` live here, in whole VND), `product_images` (relative `path`), and the option tables `option_types`, `option_values` (shared lookup data with integer ids) and `variant_option_values` for size, colour and similar choices.
 
+### Seed development data
+
+The product service can fill its database with a fixed development catalog: 3 categories (Áo thun nam and Áo khoác thể thao nam with 42 products each, Áo sơ mi nam with 41), 125 products in total, 992 variants in sizes S to XL and colours Đen and Trắng, and 372 placeholder image paths. The image files don't exist. Product names combine a style and a material from per-category lists in `catalog.ts`, for example `Áo thun nam basic cotton`.
+
+```bash
+npm run db:migrate -w services/product         # the tables must exist first
+npm run db:seed -w services/product            # add the development catalog
+```
+
+- **Safe to re-run.** Each run only adds what's missing, and never updates or deletes rows. Each step prints how many rows it created and skipped, so a second run reports 0 created.
+- **All or nothing.** The whole seed runs in one transaction, so a failure leaves the database unchanged and exits with a non-zero code.
+- **Development only.** It refuses to run when `NODE_ENV=production`.
+- **Same data every time.** It uses no random values, so every fresh database gets the same catalog (the database generates the ids).
+- **Test cases included.** A few products exercise the list page's edge cases:
+  - `Áo sơ mi nam oxford silk` is inactive and never listed.
+  - `Áo thun nam pocket cotton` has no variants, so it has no price.
+  - `Áo khoác nam running ripstop` has no images.
+  - `Áo thun nam v-neck modal` is out of stock.
+  - Every third product in each category (42 in total) is on sale at 85% of its price.
+
+To start over with a clean database and fresh data:
+
+```bash
+docker compose down -v                         # deletes all local data
+docker compose up -d --wait
+npm run db:migrate -w services/product
+npm run db:seed -w services/product
+```
+
+The seed lives in `services/product/db/seed.ts` and `services/product/db/fake-data/`, and the data itself is in `fake-data/data/catalog.ts`.
+
 ### Run the web app
 
 ```bash
@@ -198,7 +229,7 @@ npm run lint                      # lint all workspaces
 npm run build                     # build all workspaces
 ```
 
-Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts.
+Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts. The product service also has `db:seed`.
 
 There are no tests yet. `npm test` currently fails because the placeholder packages still have npm's default `test` script.
 
@@ -257,24 +288,3 @@ Terraform will live in `infra/terraform/`:
 - `modules/` holds reusable pieces: `network`, `database`, `app-server`, `dns`.
 - `environments/prod/` wires the modules together for production.
 - State is stored remotely. Secrets and `*.tfvars` files are never committed.
-
-## Roadmap
-
-- [x] Monorepo scaffold (npm workspaces, TypeScript, ESLint, Prettier)
-- [x] Service skeletons with `/health` (user, product, order)
-- [x] Web scaffold (React + Vite)
-- [x] Web: anonymous product list (search, sort, pagination)
-- [x] Docker Compose for local development (PostgreSQL)
-- [x] PostgreSQL, one database per service (connection and migration scripts; tables come with each service)
-- [ ] Auth0 login (web app and token verification in services)
-- [ ] User service: profile and roles
-- [ ] Product service: products and stock
-- [ ] Order service: cart and checkout
-- [ ] Order service: Stripe Checkout + webhooks
-- [ ] API gateway (NGINX)
-- [ ] Feature flags (`packages/flags`, `config/flags.json`)
-- [ ] Storefront pages
-- [ ] Terraform infrastructure
-- [ ] *(Later)* Refunds
-- [ ] *(Later)* Queue + notification service for emails
-- [ ] *(Later)* Search
