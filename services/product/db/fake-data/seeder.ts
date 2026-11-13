@@ -83,6 +83,9 @@ const STOCK_SLOTS_PER_CATEGORY = 1000;
 const stockFor = (slot: number): number =>
   slot % 13 === 6 ? 0 : 3 + ((slot * 11) % 38);
 
+const imagePath = (category: CatalogCategory, imageNumber: number): string =>
+  `images/products/${category.slug}/${String(imageNumber).padStart(2, '0')}.jpg`;
+
 const catalogProducts = (category: CatalogCategory): CatalogProduct[] =>
   category.styles
     .flatMap((style) =>
@@ -201,14 +204,21 @@ export class Seeder {
   }
 
   imageRows(plan: ProductPlan, productId: string): ImageRow[] {
-    if (plan.product.markers.has('noImages')) {
+    const { category, product, position } = plan;
+    if (product.markers.has('noImages') || category.imageCount === 0) {
       return [];
     }
-    return Array.from({ length: IMAGES_PER_PRODUCT }, (_, position) => ({
-      productId,
-      path: `products/${plan.category.slug}/${plan.product.slug}/${position + 1}.jpg`,
-      position,
-    }));
+    return Array.from(
+      { length: Math.min(IMAGES_PER_PRODUCT, category.imageCount) },
+      (_, index) => ({
+        productId,
+        path: imagePath(
+          category,
+          ((position + index) % category.imageCount) + 1,
+        ),
+        position: index,
+      }),
+    );
   }
 
   variantOptionRows(
