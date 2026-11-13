@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router';
 import type { ProductListParams } from '@/types/product';
 
-export const PAGE_SIZE = 12;
+export const PAGE_SIZE = 16;
 
 export const SEARCH_MAX_LENGTH = 100;
 

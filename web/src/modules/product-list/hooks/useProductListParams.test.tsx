@@ -19,7 +19,7 @@ describe('useProductListParams', () => {
     expect(result.current.sort).toBe('newest');
     expect(result.current.page).toBe(1);
     expect(result.current.params).toEqual({
-      limit: 12,
+      limit: 16,
       offset: 0,
       orderBy: 'createdAt',
       sort: 'desc',
@@ -30,8 +30,8 @@ describe('useProductListParams', () => {
     const { result } = renderParams('/?page=3');
 
     expect(result.current.page).toBe(3);
-    expect(result.current.params.offset).toBe(24);
-    expect(result.current.params.limit).toBe(12);
+    expect(result.current.params.offset).toBe(32);
+    expect(result.current.params.limit).toBe(16);
   });
 
   it.each([
@@ -113,6 +113,6 @@ describe('useProductListParams', () => {
     act(() => result.current.setPage(2));
 
     expect(result.current.page).toBe(2);
-    expect(result.current.params.offset).toBe(12);
+    expect(result.current.params.offset).toBe(16);
   });
 });
