@@ -11,6 +11,7 @@ export type CatalogCategory = {
   styles: CatalogPart[];
   materials: CatalogPart[];
   productCount: number;
+  imageCount: number;
 };
 
 export type SpecialMarker = 'inactive' | 'noVariants' | 'noImages' | 'soldOut';
@@ -76,6 +77,7 @@ export const CATEGORIES: CatalogCategory[] = [
       { label: 'organic', slug: 'organic', code: 'ORGANIC' },
     ],
     productCount: 42,
+    imageCount: 11,
   },
   {
     name: 'Áo khoác thể thao nam',
@@ -104,6 +106,7 @@ export const CATEGORIES: CatalogCategory[] = [
       { label: 'ripstop', slug: 'ripstop', code: 'RIPSTOP' },
     ],
     productCount: 42,
+    imageCount: 8,
   },
   {
     name: 'Áo sơ mi nam',
@@ -132,6 +135,7 @@ export const CATEGORIES: CatalogCategory[] = [
       { label: 'silk', slug: 'silk', code: 'SILK' },
     ],
     productCount: 41,
+    imageCount: 4,
   },
 ];
 
