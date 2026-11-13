@@ -11,6 +11,10 @@ export const COPY = {
   brand: 'Necom',
   footer: 'Necom - đơn giản phong cách',
   loading: 'Đang tải',
+  header: {
+    login: 'Đăng nhập',
+    cart: 'Giỏ hàng',
+  },
   products: {
     heading: 'Sản phẩm',
     searchPlaceholder: 'Tìm sản phẩm theo tên',

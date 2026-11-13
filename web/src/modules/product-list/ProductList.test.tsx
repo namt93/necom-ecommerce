@@ -22,11 +22,11 @@ const makeProduct = (index: number): ProductListItem => ({
 
 const makeResponse = (
   total: number,
-  count = Math.min(total, 12),
+  count = Math.min(total, 16),
 ): ProductListResponse => ({
   total,
   offset: 0,
-  limit: 12,
+  limit: 16,
   items: Array.from({ length: count }, (_, index) => makeProduct(index + 1)),
 });
 
@@ -42,13 +42,13 @@ beforeEach(() => {
 });
 
 describe('ProductList', () => {
-  it('shows 12 skeleton cards while loading', () => {
+  it('shows 16 skeleton cards while loading', () => {
     mockQuery({ data: undefined, isPending: true, isError: false });
 
     render(<ProductList />);
 
     const list = screen.getByLabelText(COPY.products.loading);
-    expect(within(list).getAllByRole('listitem')).toHaveLength(12);
+    expect(within(list).getAllByRole('listitem')).toHaveLength(16);
   });
 
   it('shows an error and retries on click', async () => {
@@ -95,11 +95,11 @@ describe('ProductList', () => {
   });
 
   it('shows the products and the pagination', async () => {
-    mockSuccess(makeResponse(30));
+    mockSuccess(makeResponse(40));
 
     render(<ProductList />);
 
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(12);
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(16);
     expect(
       screen.getByRole('heading', { name: 'Sản phẩm 1' }),
     ).toBeInTheDocument();
@@ -111,13 +111,13 @@ describe('ProductList', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Trang 2' }));
 
     expect(useQueryProducts).toHaveBeenLastCalledWith(
-      expect.objectContaining({ limit: 12, offset: 12 }),
+      expect.objectContaining({ limit: 16, offset: 16 }),
     );
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
   });
 
   it('hides the pagination when there is only one page', () => {
-    mockSuccess(makeResponse(12));
+    mockSuccess(makeResponse(16));
 
     render(<ProductList />);
 
@@ -129,7 +129,7 @@ describe('ProductList', () => {
 
     render(<ProductList />, { route: '/?page=2' });
     expect(useQueryProducts).toHaveBeenLastCalledWith(
-      expect.objectContaining({ offset: 12 }),
+      expect.objectContaining({ offset: 16 }),
     );
 
     await userEvent.type(

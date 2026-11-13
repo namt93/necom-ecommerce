@@ -155,7 +155,7 @@ db/
   - Login (planned): not built yet. There are four seams, so login changes only their insides:
     1. `useAuth()` in `services/auth/useAuth.ts` returns `{ isAuthenticated, user }` and is anonymous-only today. Callers depend on this hook only.
     2. `renderRoute` wraps a route in `PrivateRoute` when `loginRequired` is true. `PrivateRoute` redirects to `ROUTE_NAMES.login` with `state.returnTo`. No route uses it yet.
-    3. `ROUTE_NAMES.login` is `/login`. There is no login page yet.
+    3. `ROUTE_NAMES.login` is `/login`. There is no login page yet. The header's account icon links to it, and the cart icon links to `ROUTE_NAMES.cart` (`/cart`). Both land on the not-found page until those pages exist.
     4. `services/request.ts` exports the axios instance, so a request interceptor can attach a token.
     When login arrives: `useAuth` wraps the Auth0 SPA SDK, a login page is added to `ROUTES`, and the request interceptor attaches the access token. Nothing else changes. For token storage, see "Authentication and authorization (planned)".
 

@@ -2,7 +2,7 @@ import { createTheme } from '@mui/material/styles';
 
 export const theme = createTheme({
   palette: {
-    primary: { main: '#1f3a5f' },
+    primary: { main: '#87544E' },
     background: { default: '#fafafa' },
   },
   shape: { borderRadius: 8 },
