@@ -1,16 +1,26 @@
 ---
 name: necom-code-review
-description: Adversarial code review for this repo that reports only verified findings. Checks duplication, sibling paths, invalid input, old data, names and messages, UI states, tests, one rule encoded in many places, and mocked boundaries, plus the rules in AGENTS.md. Use when asked to review the current diff, a branch, a pull request or a path. Returns two summaries, prose with clickable links and a copyable markdown block for GitHub or Linear.
-argument-hint: '[PR number | branch | path]'
+description: Two-pass code review for this repo. Runs /code-review first, then an adversarial pass that uses its findings to hunt for bugs it missed (duplication, sibling paths, invalid input, old data, names and messages, UI states, tests, one rule encoded in many places, mocked boundaries, and the rules in AGENTS.md). Use when asked to review the current diff, a branch, a pull request or a path. Returns two summaries, prose with clickable links and a copyable markdown block for GitHub or Linear.
+argument-hint: '[low|medium|high|xhigh|max] [PR number | branch | path]'
 ---
 
 # Necom code review
 
-Review a change adversarially and report only real findings. This skill only reports: never edit code, commit, push or post comments.
+Review a change in two passes: `/code-review` first, then an adversarial pass that reads its output and looks for the bugs it missed. Report only real findings. This skill only reports: never edit code, commit, push or post comments.
 
-## 1. Pick the target
+## 1. Run /code-review
 
-| Argument | What to review |
+Call the Skill tool with `skill: "code-review"` and pass this skill's arguments as `args`, unchanged, except drop `--fix` and `--comment`. With no arguments, pass none; `/code-review` then reviews the current diff at the level used last.
+
+Follow its instructions until it has reported its findings. Then don't stop: continue with section 2 in the same turn. Keep its findings (file, line, summary, failure scenario, verdict) for sections 3 to 5.
+
+If `/code-review` fails or finds nothing to review, say so, and still run the second pass on the target below.
+
+## 2. Pick the target
+
+Use the same target `/code-review` reviewed. Ignore a leading level and any flags.
+
+| Target | What to review |
 |---|---|
 | none | The current branch against `main`: `git diff main...HEAD`, plus uncommitted changes (`git diff HEAD`) and untracked files (`git status --short`) |
 | PR number | `gh pr diff <n>`, and `gh pr view <n>` for the description. If `gh` fails, check `gh auth status`; the account must be `namt93` (see `ecommerce-commit`) |
@@ -21,9 +31,15 @@ If there is nothing to review, say so and stop.
 
 Before judging a hunk, read the whole changed file, its callers and its tests. A diff alone hides the sibling paths and the old data.
 
-## 2. Review
+## 3. Review
 
-Work through every item. Skip an item only when the change can't touch it (for example item 6 when nothing in `web/` changed), and name the skipped items at the end of summary 1.
+Start from the `/code-review` findings. Treat each as a lead, not as done:
+
+- Search for the same mistake elsewhere: the sibling paths (item 2) and the other places that encode the same rule (item 8) often have the same bug.
+- Check what its suggested fix would break: other callers, old data (item 4), and the UI states that depend on it (item 6).
+- Don't report a `/code-review` finding again as your own. Add to it only when you found a second location or a wider failure.
+
+Then work through every item, looking for bugs `/code-review` didn't report. Skip an item only when the change can't touch it (for example item 6 when nothing in `web/` changed), and name the skipped items at the end of summary 1.
 
 1. **Duplication.** For every new parser, walker, converter or helper, search for an existing one. Either it is reused, or there is a test that runs the same input through both.
 2. **Sibling paths.** List the other paths that do the same job. Do they all have the same validation, authorization, timezone handling and error types?
@@ -52,9 +68,9 @@ Then check the change against `AGENTS.md` (core principles, security, architectu
 | Sequelize queries, models, transactions | `postgres-sequelize-optimization` |
 | anything in `web/` | `react-vite-patterns` |
 
-## 3. Verify
+## 4. Verify
 
-Try to disprove every candidate finding before reporting it:
+`/code-review` has already verified its own findings. Try to disprove every new finding before reporting it:
 
 - Re-read the code at the exact line and trace a concrete input to the wrong result. If you can't write the failure as "input or state → wrong output or crash", drop it.
 - Look for a guard elsewhere (a zod schema, middleware, a database constraint, a caller that never passes that value) that already prevents it.
@@ -69,19 +85,19 @@ Rank by severity, most severe first:
 - **Important**: wrong in a reachable case, or a test that can't prove what it claims.
 - **Minor**: misleading name or message, duplication, a convention break.
 
-## 4. Report
+## 5. Report
 
-Don't use the `ReportFindings` tool. Return two summaries, numbered the same way so a finding has the same number in both.
+Don't call the `ReportFindings` tool again for this pass. Return two summaries covering both passes, numbered the same way so a finding has the same number in both. List the `/code-review` findings first, tagged **(code-review)**, then the new ones, tagged **(new)**. Rank by severity within each group.
 
-**Summary 1, for the user to read.** Plain prose, shown normally (not in a code block). Each finding gets one short paragraph: severity and verdict, what is wrong, the failure scenario, and the fix direction. Link files as clickable markdown links with repo-relative paths, for example [products.service.ts:42](services/product/src/resources/products/services/products.service.ts#L42). End with one line naming the items that didn't apply.
+**Summary 1, for the user to read.** Plain prose, shown normally (not in a code block). Each finding gets one short paragraph: tag, severity and verdict, what is wrong, the failure scenario, and the fix direction. Link files as clickable markdown links with repo-relative paths, for example [products.service.ts:42](services/product/src/resources/products/services/products.service.ts#L42). End with one line naming the items that didn't apply.
 
 **Summary 2, for the user to copy.** One markdown code block holding every finding, ready to paste into GitHub or Linear. Write paths as backticked `path:line`, never as markdown links.
 
 ````markdown
-1. **Block, confirmed.** Category filter ignores unknown slugs (`services/product/src/resources/products/services/products.service.ts:31`)
+1. **(new) Block, confirmed.** Category filter ignores unknown slugs (`services/product/src/resources/products/services/products.service.ts:31`)
    `GET /api/products?category=nope` returns every product instead of an empty page, because the lookup's `undefined` result drops the `where` clause.
    Fix: return an empty page when the slug matches no category.
 2. ...
 ````
 
-If nothing survives verification, say "No findings" in both summaries, and list what was checked in summary 1.
+If neither pass has findings, say "No findings" in both summaries, and list what was checked in summary 1. If only the second pass has none, say "No new findings" after the `/code-review` findings.
