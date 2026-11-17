@@ -56,7 +56,7 @@ const { productId, quantity } = schema.parse(req.body);
 ## 3. Authentication
 
 - **Auth0 handles credentials (planned).** A service contains no password handling. Flag any `bcrypt`, `argon2` or password column found in a service.
-- Verify the Auth0 access token on every protected route with `express-oauth2-jwt-bearer`: signature (through the issuer's JWKS), issuer, audience and expiry.
+- Verify the Auth0 access token on every protected route with `express-oauth2-jwt-bearer`: signature (through the issuer's JWKS), issuer, audience and expiry. Each service has its own copy of the small verification setup in `src/middleware/`, with RS256 pinned and generic 401 and 403 bodies. The copies must stay identical.
 - Never `jwt.decode` without verifying. Never accept a token issued for another audience.
 - Never log tokens or the `Authorization` header.
 - Brute-force protection for login is Auth0's job. Keep rate limiting (for example `express-rate-limit`) for our own public endpoints.
@@ -67,12 +67,13 @@ const { productId, quantity } = schema.parse(req.body);
 const { sub } = jwt.decode(token) as JwtPayload;
 
 // ✅
-router.use(auth({ issuerBaseURL: config.auth0IssuerBaseUrl, audience: config.auth0Audience }));
+router.use(auth({ issuerBaseURL: config.auth0IssuerBaseUrl, audience: config.auth0Audience, tokenSigningAlg: 'RS256' }));
 const sub = req.auth?.payload.sub;
 ```
 
 - [ ] No password handling in services (no `bcrypt`, `argon2` or password columns)
 - [ ] Access token verified on every protected route: signature, issuer, audience, expiry
+- [ ] Token verification setup is identical in every service that has it (RS256 pinned, generic 401 body)
 - [ ] No unverified `jwt.decode` used as identity
 - [ ] No tokens or `Authorization` header in logs
 - [ ] Rate limit on our own public endpoints
