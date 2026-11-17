@@ -19,7 +19,7 @@ const MIGRATIONS_DIR = path.resolve(import.meta.dirname, '..');
 
 export async function runSQLMigrations(sequelize: Sequelize): Promise<void> {
   const [{ count }] = await sequelize.query<{ count: string }>(
-    "SELECT count(*) AS count FROM information_schema.tables WHERE table_schema = 'public'",
+    "SELECT count(*) AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_name <> 'SequelizeMeta'",
     { type: QueryTypes.SELECT },
   );
 
