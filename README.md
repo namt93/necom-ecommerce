@@ -48,6 +48,7 @@ Nothing here is built yet, and Auth0 isn't set up.
 
 - [Auth0](https://auth0.com) handles sign-up, login, social login, password reset and email verification, and issues the tokens. Our services never see or store a password.
 - Each service verifies the Auth0 access token itself and identifies the user by the token's `sub`.
+- Each service that verifies tokens keeps its own small copy of the verification setup in `src/middleware/`. A shared package is only considered if the copies drift apart or a fourth service needs them.
 - Every query on user-owned data (cart, orders, addresses) filters by `sub`. Someone else's resource returns 404.
 - The user service keeps a `users` table keyed by `sub` with a `customer` or `admin` role, created on the first `GET /users/me`. Admin-only endpoints ask the user service for the role and deny the request if it can't be reached. A single `requireAdmin` middleware in the calling service makes that check and caches the role for up to a minute, never caching a failure as an allow.
 - Hiding UI in the web app is not security. The server always enforces access.

@@ -41,7 +41,7 @@ AI-agnostic guidance for working in this repository.
 - Product images: the database stores only a relative `path` (for example `images/products/ao-thun-nam/01.jpg`), never a full URL. The web app builds the URL as `VITE_ASSET_BASE` + `/` + path. Locally the files live in `web/public/images/products/<category-slug>/NN.jpg` (JPEG, 900x1200, 3:4, under about 200 KB, credits in `web/IMAGE_CREDITS.md`) and the base is empty. For S3 later, upload the same keys (`aws s3 sync web/public/images s3://<bucket>/images`) and set `VITE_ASSET_BASE` to the bucket or CloudFront URL. The seed gives each product up to 3 images from its category's folder, rotating through them. A category with no files (`imageCount: 0` in `db/fake-data/data/catalog.ts`) gets no image rows, so its cards show the placeholder.
 - API gateway (planned): NGINX on port 8080. It handles routing, TLS, security headers and rate limiting. It doesn't do authentication.
 - Until the gateway exists, the web app reaches services through Vite's dev proxy (`server.proxy` in `web/vite.config.ts`). Only `/api/products` is proxied so far, to port 3012 with the path unchanged, because the product service serves everything under `/api` (for example `/api/health`, `/api/products`). Add one entry per service as the web app starts calling it.
-- `packages/shared` is for plumbing only: logger, errors, the token verification middleware, and the types services send each other. Never put business logic or database models in it.
+- `packages/shared` is for plumbing only: logger, errors, and the types services send each other. Never put business logic, database models or token verification in it. Token verification lives in each service (see "Authentication and authorization (planned)").
 - `packages/flags` is for feature flags:
   - Declare every flag in the definitions file, with a safe default of `false`.
   - Services use `isEnabled(flag, { userId })`. The web app uses `useFlag`.
@@ -54,7 +54,13 @@ AI-agnostic guidance for working in this repository.
 All of this is planned. Nothing is built, and Auth0 isn't set up.
 
 - Auth0 does authentication: it stores and hashes passwords, handles social login, password reset and email verification, and issues tokens. Our services never see, store or hash a password.
-- Each service verifies the Auth0 access token itself with `express-oauth2-jwt-bearer`: signature (through the issuer's JWKS), issuer, audience and expiry. The middleware will live in `packages/shared`.
+- Each service verifies the Auth0 access token itself with `express-oauth2-jwt-bearer`: signature (through the issuer's JWKS), issuer, audience and expiry. Each service that verifies tokens installs `express-oauth2-jwt-bearer` itself, reads `AUTH0_ISSUER_BASE_URL` and `AUTH0_AUDIENCE` in its own `config.ts`, and keeps its own copy of the verification setup in `src/middleware/`:
+  - `token-verifier.ts`: the `express-oauth2-jwt-bearer` setup, with the signing algorithm pinned to RS256.
+  - `require-sub.ts`: returns the verified token's `sub`, or throws an unauthorized error.
+  - `auth-error-handler.ts`: turns the library's 401 and 403 errors into a generic JSON body, `{ "error": "Unauthorized" }` or `{ "error": "Forbidden" }`, keeps the `WWW-Authenticate` header, and never includes messages, tokens or claims.
+  - The copies are security-sensitive and must stay identical. A fix to one is applied to all.
+  - They are built in the user service first, then copied into the order service and the product service (only its admin routes use them) when each needs them.
+  - Move them into a shared package only if the copies start to drift apart or a fourth service needs them.
 - There is no `X-User-Id` header. A service reads the user from the verified token.
 - The user id is the token's `sub`, never the email. Tables that point at a user store `user_id` as the `sub` text.
 - Ownership checks live in each service. Every query on user-owned data (cart, orders, addresses) filters by `sub`, and a foreign resource returns 404.
@@ -76,7 +82,7 @@ src/
   config.ts       read and validate env vars
   db.ts           Sequelize connection, registers the models
   models/         sequelize-typescript table classes, shared by resources
-  middleware/     cross-resource Express middleware, for example requireAdmin
+  middleware/     cross-resource Express middleware, for example the token verification files and requireAdmin
   resources/<resource>/
     routes/         map a URL to a controller
     controllers/    HTTP only (validate req, call the service, send res), one file per action
