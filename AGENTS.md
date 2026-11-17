@@ -109,8 +109,8 @@ db/
 - The baseline file is frozen once applied. Never edit it. Every later schema change is a new `<YYYYMMDDHHmmss>-<name>.ts` migration with both `up` and `down`.
 - Each migration runs in its own transaction. It exports `up({ sequelize, transaction })` and `down({ sequelize, transaction })` (type `MigrationContext`), and must pass `transaction` to every query. There is no transaction around the whole batch, so a failure rolls back only the migration that failed, and the umzug tracking table stays accurate.
 - Scripts: `npm run db:migrate -w services/<name>` runs pending migrations. `npm run db:migrate:undo -w services/<name>` reverts only the last applied `.ts` migration. The baseline can't be undone. To reset a local database, use `docker compose down -v`.
-- To reset a local database and reseed it, run `docker compose down -v`, then `docker compose up -d --wait`, `npm run db:migrate -w services/product` and `npm run db:seed -w services/product`.
-- Only `services/product` is on this layout so far. `user` and `order` still have `src/migrate.ts` and read `migrations/`, and move to this layout when their baselines are added.
+- To reset a local database and reseed it, run `docker compose down -v`, then `docker compose up -d --wait`, `npm run db:migrate -w services/product`, `npm run db:migrate -w services/user` and `npm run db:seed -w services/product`.
+- `services/product` and `services/user` are on this layout. `order` still has `src/migrate.ts` and reads `migrations/`, and moves to this layout when its baseline is added.
 
 ## Code conventions
 
@@ -187,7 +187,7 @@ Notes:
 
 ## Current status
 
-- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. The user and order databases have no tables yet. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with the login seams in place but no login. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
+- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, sub, role, display name, avatar URL); `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with the login seams in place but no login. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
 - Planned next, in order:
   1. Product service and the product pages (in progress: detail endpoint, categories endpoint, category filter)
   2. Auth0 login: the web app logs in, services verify tokens
