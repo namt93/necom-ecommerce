@@ -1,3 +1,12 @@
+import {
+  findFilterOptionValues,
+  findKnownOptionValueIds,
+  findPriceBounds,
+} from '../models/products.filters.model.js';
+import type {
+  FilterOptionValueRow,
+  FilterScope,
+} from '../models/products.filters.model.js';
 import { findActiveProducts } from '../models/products.list.model.js';
 import type {
   ProductListFilters,
@@ -19,6 +28,17 @@ export type ProductListResponse = {
   offset: number;
   limit: number;
   items: ProductListItem[];
+};
+
+export type ProductFilterOption = {
+  id: number;
+  name: string;
+  values: { id: number; value: string }[];
+};
+
+export type ProductFiltersResponse = {
+  options: ProductFilterOption[];
+  price: { min: number; max: number } | null;
 };
 
 type Variant = ProductListRow['variants'][number];
@@ -51,14 +71,51 @@ const toListItem = (row: ProductListRow): ProductListItem => {
   };
 };
 
+const knownOptions = (
+  options: number[] | undefined,
+): Promise<number[] | undefined> =>
+  options ? findKnownOptionValueIds(options) : Promise.resolve(undefined);
+
 export async function listProducts(
   filters: ProductListFilters,
 ): Promise<ProductListResponse> {
-  const { total, rows } = await findActiveProducts(filters);
+  const options = await knownOptions(filters.options);
+  const { total, rows } = await findActiveProducts({ ...filters, options });
   return {
     total,
     offset: filters.offset,
     limit: filters.limit,
     items: rows.map(toListItem),
+  };
+}
+
+const groupOptionValues = (
+  rows: FilterOptionValueRow[],
+): ProductFilterOption[] =>
+  rows.reduce<ProductFilterOption[]>((groups, row) => {
+    const value = { id: row.valueId, value: row.value };
+    const group = groups.find((candidate) => candidate.id === row.typeId);
+    if (group) {
+      group.values.push(value);
+    } else {
+      groups.push({ id: row.typeId, name: row.typeName, values: [value] });
+    }
+    return groups;
+  }, []);
+
+export async function getProductFilters(
+  scope: FilterScope,
+): Promise<ProductFiltersResponse> {
+  const knownScope = { ...scope, options: await knownOptions(scope.options) };
+  const [optionRows, bounds] = await Promise.all([
+    findFilterOptionValues(knownScope),
+    findPriceBounds(knownScope),
+  ]);
+  return {
+    options: groupOptionValues(optionRows),
+    price:
+      bounds.min !== null && bounds.max !== null
+        ? { min: bounds.min, max: bounds.max }
+        : null,
   };
 }
