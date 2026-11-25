@@ -187,7 +187,12 @@ Notes:
 
 ## Current status
 
-- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, sub, role, display name, avatar URL); `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with the login seams in place but no login. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
+- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category, name search, price range, on sale and size or colour options) and `GET /products/filters` (the available option values and price bounds, optionally for one `categoryId` and for selected `options`; it doesn't apply `search`, `onSale` or the price range), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, sub, role, display name, avatar URL); `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with the login seams in place but no login. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
+- Product filter rules:
+  - Only in-stock variants count for the price filter, `onSale`, the card price and the `/filters` price range. With `options`, only in-stock variants that match them count.
+  - A product with nothing in stock counts all its variants, so it stays listed at its price. Selecting any `options` hides it.
+  - Option ids that don't exist are ignored. `/filters` always lists the selected values, and narrows the other values and the price range by the selection.
+  - `onSale` accepts only `true`.
 - Planned next, in order:
   1. Product service and the product pages (in progress: detail endpoint, categories endpoint, category filter)
   2. Auth0 login: the web app logs in, services verify tokens
