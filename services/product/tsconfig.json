@@ -4,7 +4,9 @@
     "outDir": "dist",
     "rootDir": "src",
     "experimentalDecorators": true,
-    "useDefineForClassFields": false
+    "useDefineForClassFields": false,
+    "isolatedModules": true,
+    "types": ["jest"]
   },
   "include": ["src"]
 }

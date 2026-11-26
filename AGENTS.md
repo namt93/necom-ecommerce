@@ -100,6 +100,7 @@ db/
 ```
 
 - Group code by resource, then by layer, inside `resources/`.
+- Product service tests use Jest with ts-jest and supertest (the web app keeps Vitest). Jest globals (`describe`, `it`, `expect`, `jest`) need no import. `*.unit.test.ts` sit next to the code they test, `*.e2e.test.ts` sit in `models/` and `routes/`. `src/test/catalog.ts` holds the e2e fixtures. Tests are excluded from the build (`tsconfig.build.json`).
 - Add `src/clients/` only when a service first calls another service (Order will call Product).
 
 ## Database migrations
@@ -178,29 +179,32 @@ Only these work today. Don't invent others.
 - `npm run db:seed -w services/product`: seed development data into the product database. Run `db:migrate` first. It is safe to re-run, because it only adds what's missing, and it refuses to run when `NODE_ENV=production`.
 - `npm run dev -w web` (serves http://localhost:5173).
 - `npm run test -w web`: run the web tests once (Vitest).
+- `npm run test:unit -w services/product`: run the product service's unit tests (Jest, no database needed).
+- `npm run test:e2e -w services/product`: run its e2e tests (supertest against the real app and local PostgreSQL). Start PostgreSQL and run `db:migrate` first. Each test file builds its own throwaway schema and drops it afterwards, so the dev data is never touched.
 - `npm run build`, `npm run type-check`, `npm run lint`: run across all workspaces.
 - `npm i <pkg> -w services/<name>`: install a dependency into one workspace.
 
 Notes:
 - `npm run type-check` skips `web/`, which has no `type-check` script. `npm run build` type-checks `web/` through `tsc -b`.
-- Don't use the root `npm test`. The placeholder packages' default `test` scripts make it fail. Only `web/` has a test runner; use `npm run test -w web`.
+- Don't use the root `npm test`. The placeholder packages' default `test` scripts make it fail. Only `web/` and `services/product` have a test runner; use the commands above.
 
 ## Current status
 
-- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category, name search, price range, on sale and size or colour options) and `GET /products/filters` (the available option values and price bounds, optionally for one `categoryId` and for selected `options`; it doesn't apply `search`, `onSale` or the price range), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, sub, role, display name, avatar URL); `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with the login seams in place but no login. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
+- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search) and `POST /products/search` (the same, plus price range, on sale and size or colour options, all sent in the JSON body), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, sub, role, display name, avatar URL); `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with the login seams in place but no login. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
 - Product filter rules:
-  - Only in-stock variants count for the price filter, `onSale`, the card price and the `/filters` price range. With `options`, only in-stock variants that match them count.
+  - Only in-stock variants count for the price filter, `onSale` and the card price. With `options`, only in-stock variants that match them count.
   - A product with nothing in stock counts all its variants, so it stays listed at its price. Selecting any `options` hides it.
-  - Option ids that don't exist are ignored. `/filters` always lists the selected values, and narrows the other values and the price range by the selection.
+  - Option ids that don't exist are ignored.
   - `onSale` accepts only `true`.
+  - The filters live only in the body of `POST /products/search`. `GET /products` rejects them.
 - Planned next, in order:
-  1. Product service and the product pages (in progress: detail endpoint, categories endpoint, category filter)
+  1. Product service and the product pages (in progress: detail endpoint, categories endpoint, category filter, and a way to list the option values and price bounds, because `POST /products/search` takes option value ids and they differ between databases)
   2. Auth0 login: the web app logs in, services verify tokens
   3. User service: profile and roles
   4. Order service: cart, then checkout, then Stripe
   5. NGINX gateway
 - Later: feature flags, and Terraform under `infra/terraform/`.
-- There's no CI, and the services have no test runner. Don't reference them as if they exist.
+- There's no CI. Only `web/` and `services/product` have a test runner (user and order don't). Don't reference a CI or a runner elsewhere as if it exists.
 
 ## Working style
 

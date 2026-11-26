@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.db.json",
     "lint": "eslint src db",
+    "test:unit": "jest --testMatch '**/*.unit.test.ts'",
+    "test:e2e": "jest --testMatch '**/*.e2e.test.ts'",
     "db:migrate": "tsx db/migrate.ts up",
     "db:migrate:undo": "tsx db/migrate.ts down",
     "db:seed": "tsx db/seed.ts"
@@ -29,6 +31,11 @@
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "@types/pg": "^8.23.1"
+    "@types/jest": "30.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "jest": "30.5.2",
+    "supertest": "^7.3.2",
+    "ts-jest": "29.4.15"
   }
 }

@@ -1,10 +1,8 @@
-const selectedGroupsPresent = (variant: string, ignoredType?: string): string =>
-  `NOT EXISTS (
+export const matchesSelectedOptions = (variant: string): string =>
+  `${variant}.stock > 0
+  AND NOT EXISTS (
     SELECT 1
-    FROM (
-      SELECT DISTINCT option_type_id FROM option_values
-      WHERE id IN (:optionValueIds)${ignoredType ? ` AND option_type_id <> ${ignoredType}.id` : ''}
-    ) selected
+    FROM (SELECT DISTINCT option_type_id FROM option_values WHERE id IN (:optionValueIds)) selected
     WHERE NOT EXISTS (
       SELECT 1 FROM variant_option_values vov
       WHERE vov.product_variant_id = ${variant}.id
@@ -12,14 +10,6 @@ const selectedGroupsPresent = (variant: string, ignoredType?: string): string =>
       AND vov.option_value_id IN (:optionValueIds)
     )
   )`;
-
-export const matchesSelectedOptions = (variant: string): string =>
-  `${variant}.stock > 0 AND ${selectedGroupsPresent(variant)}`;
-
-export const matchesOtherSelectedGroups = (
-  variant: string,
-  ignoredType: string,
-): string => selectedGroupsPresent(variant, ignoredType);
 
 const inStockOrProductSoldOut = (variant: string): string =>
   `(${variant}.stock > 0 OR NOT EXISTS (

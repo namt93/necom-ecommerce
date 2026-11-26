@@ -1,13 +1,7 @@
 import {
-  findFilterOptionValues,
+  findActiveProducts,
   findKnownOptionValueIds,
-  findPriceBounds,
-} from '../models/products.filters.model.js';
-import type {
-  FilterOptionValueRow,
-  FilterScope,
-} from '../models/products.filters.model.js';
-import { findActiveProducts } from '../models/products.list.model.js';
+} from '../models/products.list.model.js';
 import type {
   ProductListFilters,
   ProductListRow,
@@ -28,17 +22,6 @@ export type ProductListResponse = {
   offset: number;
   limit: number;
   items: ProductListItem[];
-};
-
-export type ProductFilterOption = {
-  id: number;
-  name: string;
-  values: { id: number; value: string }[];
-};
-
-export type ProductFiltersResponse = {
-  options: ProductFilterOption[];
-  price: { min: number; max: number } | null;
 };
 
 type Variant = ProductListRow['variants'][number];
@@ -71,51 +54,30 @@ const toListItem = (row: ProductListRow): ProductListItem => {
   };
 };
 
-const knownOptions = (
-  options: number[] | undefined,
-): Promise<number[] | undefined> =>
-  options ? findKnownOptionValueIds(options) : Promise.resolve(undefined);
+const toListResponse = (
+  filters: ProductListFilters,
+  total: number,
+  rows: ProductListRow[],
+): ProductListResponse => ({
+  total,
+  offset: filters.offset,
+  limit: filters.limit,
+  items: rows.map(toListItem),
+});
 
 export async function listProducts(
   filters: ProductListFilters,
 ): Promise<ProductListResponse> {
-  const options = await knownOptions(filters.options);
-  const { total, rows } = await findActiveProducts({ ...filters, options });
-  return {
-    total,
-    offset: filters.offset,
-    limit: filters.limit,
-    items: rows.map(toListItem),
-  };
+  const { total, rows } = await findActiveProducts(filters);
+  return toListResponse(filters, total, rows);
 }
 
-const groupOptionValues = (
-  rows: FilterOptionValueRow[],
-): ProductFilterOption[] =>
-  rows.reduce<ProductFilterOption[]>((groups, row) => {
-    const value = { id: row.valueId, value: row.value };
-    const group = groups.find((candidate) => candidate.id === row.typeId);
-    if (group) {
-      group.values.push(value);
-    } else {
-      groups.push({ id: row.typeId, name: row.typeName, values: [value] });
-    }
-    return groups;
-  }, []);
-
-export async function getProductFilters(
-  scope: FilterScope,
-): Promise<ProductFiltersResponse> {
-  const knownScope = { ...scope, options: await knownOptions(scope.options) };
-  const [optionRows, bounds] = await Promise.all([
-    findFilterOptionValues(knownScope),
-    findPriceBounds(knownScope),
-  ]);
-  return {
-    options: groupOptionValues(optionRows),
-    price:
-      bounds.min !== null && bounds.max !== null
-        ? { min: bounds.min, max: bounds.max }
-        : null,
-  };
+export async function searchProducts(
+  filters: ProductListFilters,
+): Promise<ProductListResponse> {
+  const options = filters.options?.length
+    ? await findKnownOptionValueIds(filters.options)
+    : undefined;
+  const { total, rows } = await findActiveProducts({ ...filters, options });
+  return toListResponse(filters, total, rows);
 }

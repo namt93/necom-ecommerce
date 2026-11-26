@@ -1,4 +1,5 @@
-import { Op, literal, where } from 'sequelize';
+import { Op, QueryTypes, literal, where } from 'sequelize';
+import { sequelize } from '../../../db.js';
 import {
   Category,
   Product,
@@ -65,6 +66,16 @@ const HAS_MATCHING_VARIANT = literal(
     WHERE pv.product_id = "Product"."id" AND ${matchesSelectedOptions('pv')}
   )`,
 );
+
+export async function findKnownOptionValueIds(
+  optionValueIds: number[],
+): Promise<number[]> {
+  const rows = await sequelize.query<{ id: number }>(
+    'SELECT id FROM option_values WHERE id IN (:optionValueIds) ORDER BY id',
+    { type: QueryTypes.SELECT, replacements: { optionValueIds } },
+  );
+  return rows.map((row) => row.id);
+}
 
 export async function findActiveProducts(
   filters: ProductListFilters,
