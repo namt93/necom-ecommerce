@@ -1,10 +1,10 @@
 ---
-name: cleanup-tickets
-description: Delete the local leftovers of this repo's closed or merged pull requests, meaning git worktrees, local branches and private `necom-test-<branch>` database containers with their volumes. Skips anything with an open PR, uncommitted changes, commits made after the PR closed, or a process using it. Never pushes and never deletes remote branches. Use when asked to clean up tickets, worktrees, branches or leftover test databases. Add "dry-run" to only list what would be deleted, or "older-than <N>d" to keep recently closed PRs.
+name: cleanup-prs
+description: Delete the local leftovers of this repo's closed or merged pull requests, meaning git worktrees, local branches and private `necom-test-<branch>` database containers with their volumes. Skips anything with an open PR, uncommitted changes, commits made after the PR closed, or a process using it. Never pushes and never deletes remote branches. Use when asked to clean up PRs, worktrees, branches or leftover test databases. Add "dry-run" to only list what would be deleted, or "older-than <N>d" to keep recently closed PRs.
 argument-hint: '[dry-run] [older-than <N>d]'
 ---
 
-# Cleanup tickets
+# Cleanup PRs
 
 Deletes the local leftovers of closed pull requests in `namt93/ecommerce`: git worktrees, local branches, and private test database containers with their volumes. Never pushes, never deletes remote branches, never edits a pull request.
 
@@ -15,7 +15,7 @@ In any order:
 - `dry-run`: do steps 2 to 5, print the plan, delete nothing.
 - `older-than <N>d` (for example `older-than 7d`): only clean a branch whose pull requests closed at least N days ago, measured from the latest `closedAt` among them. Default: no grace period.
 
-Any other argument, or `older-than` without a whole number followed by `d`, is an error: show the usage line `/cleanup-tickets [dry-run] [older-than <N>d]` and stop without deleting anything.
+Any other argument, or `older-than` without a whole number followed by `d`, is an error: show the usage line `/cleanup-prs [dry-run] [older-than <N>d]` and stop without deleting anything.
 
 ## 2. Check the GitHub account
 
