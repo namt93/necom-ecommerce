@@ -17,7 +17,7 @@ describe('searchProductsHandler', () => {
   const run = (body: unknown, query: unknown = {}) =>
     searchProductsHandler(
       { body, query } as unknown as Request,
-      mockResponse as unknown as Response,
+      mockResponse as unknown as Response
     );
 
   beforeEach(() => {
@@ -59,9 +59,7 @@ describe('searchProductsHandler', () => {
   it('removes duplicate option ids before calling the service', async () => {
     await run({ options: [2, 2, 5] });
 
-    expect(mockSearchProducts).toHaveBeenCalledWith(
-      expect.objectContaining({ options: [2, 5] }),
-    );
+    expect(mockSearchProducts).toHaveBeenCalledWith(expect.objectContaining({ options: [2, 5] }));
   });
 
   it('responds with the service result', async () => {
@@ -93,7 +91,7 @@ describe('searchProductsHandler', () => {
 
     expect(mockResponse.status).toHaveBeenCalledWith(400);
     expect(mockResponse.json).toHaveBeenCalledWith(
-      expect.objectContaining({ error: 'Invalid request body' }),
+      expect.objectContaining({ error: 'Invalid request body' })
     );
     expect(mockSearchProducts).not.toHaveBeenCalled();
   });

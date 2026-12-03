@@ -1,11 +1,5 @@
-import {
-  findActiveProducts,
-  findKnownOptionValueIds,
-} from '../models/products.list.model.js';
-import type {
-  ProductListFilters,
-  ProductListRow,
-} from '../models/products.list.model.js';
+import { findActiveProducts, findKnownOptionValueIds } from '../models/products.list.model.js';
+import type { ProductListFilters, ProductListRow } from '../models/products.list.model.js';
 import { listProducts, searchProducts } from './products.service.js';
 
 jest.mock('../models/products.list.model.js', () => ({
@@ -31,11 +25,11 @@ const makeRow = (overrides: Partial<ProductListRow> = {}): ProductListRow => ({
   ...overrides,
 });
 
-const variant = (
-  price: number,
-  salePrice: number | null = null,
-  stock = 5,
-) => ({ price, salePrice, stock });
+const variant = (price: number, salePrice: number | null = null, stock = 5) => ({
+  price,
+  salePrice,
+  stock,
+});
 
 describe('products service', () => {
   const mockFindActiveProducts = jest.mocked(findActiveProducts);
@@ -89,7 +83,7 @@ describe('products service', () => {
 
     it('maps id, name and category and leaves out the description', async () => {
       const item = await itemFor(
-        makeRow({ id: 'p-9', name: 'Áo sơ mi', variants: [variant(100000)] }),
+        makeRow({ id: 'p-9', name: 'Áo sơ mi', variants: [variant(100000)] })
       );
 
       expect(item).toEqual({
@@ -106,7 +100,7 @@ describe('products service', () => {
     describe('imagePath', () => {
       it('is the first image the model returned', async () => {
         const item = await itemFor(
-          makeRow({ images: [{ path: 'first.jpg' }, { path: 'second.jpg' }] }),
+          makeRow({ images: [{ path: 'first.jpg' }, { path: 'second.jpg' }] })
         );
 
         expect(item?.imagePath).toBe('first.jpg');
@@ -128,12 +122,8 @@ describe('products service', () => {
       it('come from the variant with the lowest effective price', async () => {
         const item = await itemFor(
           makeRow({
-            variants: [
-              variant(250000),
-              variant(300000, 199000),
-              variant(220000),
-            ],
-          }),
+            variants: [variant(250000), variant(300000, 199000), variant(220000)],
+          })
         );
 
         expect(item?.price).toBe(300000);
@@ -141,9 +131,7 @@ describe('products service', () => {
       });
 
       it('use the list price when no variant is on sale', async () => {
-        const item = await itemFor(
-          makeRow({ variants: [variant(300000), variant(250000)] }),
-        );
+        const item = await itemFor(makeRow({ variants: [variant(300000), variant(250000)] }));
 
         expect(item?.price).toBe(250000);
         expect(item?.salePrice).toBeNull();
@@ -151,7 +139,7 @@ describe('products service', () => {
 
       it('break a tie on effective price with the lowest list price', async () => {
         const item = await itemFor(
-          makeRow({ variants: [variant(250000, 200000), variant(200000)] }),
+          makeRow({ variants: [variant(250000, 200000), variant(200000)] })
         );
 
         expect(item?.price).toBe(200000);
@@ -159,25 +147,17 @@ describe('products service', () => {
       });
 
       it('treat a sale price of zero as the cheapest', async () => {
-        const item = await itemFor(
-          makeRow({ variants: [variant(50), variant(100, 0)] }),
-        );
+        const item = await itemFor(makeRow({ variants: [variant(50), variant(100, 0)] }));
 
         expect(item?.price).toBe(100);
         expect(item?.salePrice).toBe(0);
       });
 
       it('do not depend on the order of the variants', async () => {
-        const variants = [
-          variant(300000, 150000),
-          variant(200000),
-          variant(180000),
-        ];
+        const variants = [variant(300000, 150000), variant(200000), variant(180000)];
 
         const forward = await itemFor(makeRow({ variants }));
-        const backward = await itemFor(
-          makeRow({ variants: [...variants].reverse() }),
-        );
+        const backward = await itemFor(makeRow({ variants: [...variants].reverse() }));
 
         expect([forward?.price, forward?.salePrice]).toEqual([
           backward?.price,
@@ -191,7 +171,7 @@ describe('products service', () => {
     describe('inStock', () => {
       it('is true when any variant has stock', async () => {
         const item = await itemFor(
-          makeRow({ variants: [variant(100, null, 0), variant(200, null, 1)] }),
+          makeRow({ variants: [variant(100, null, 0), variant(200, null, 1)] })
         );
 
         expect(item?.inStock).toBe(true);
@@ -199,7 +179,7 @@ describe('products service', () => {
 
       it('is false when every variant is sold out', async () => {
         const item = await itemFor(
-          makeRow({ variants: [variant(100, null, 0), variant(200, null, 0)] }),
+          makeRow({ variants: [variant(100, null, 0), variant(200, null, 0)] })
         );
 
         expect(item?.inStock).toBe(false);
@@ -250,7 +230,7 @@ describe('products service', () => {
       await searchProducts({ ...filters, options: [2, 999999] });
 
       expect(mockFindActiveProducts).toHaveBeenCalledWith(
-        expect.objectContaining({ options: [2] }),
+        expect.objectContaining({ options: [2] })
       );
     });
 
@@ -259,9 +239,7 @@ describe('products service', () => {
 
       await searchProducts({ ...filters, options: [999999] });
 
-      expect(mockFindActiveProducts).toHaveBeenCalledWith(
-        expect.objectContaining({ options: [] }),
-      );
+      expect(mockFindActiveProducts).toHaveBeenCalledWith(expect.objectContaining({ options: [] }));
     });
 
     it('forwards the other filters untouched', async () => {

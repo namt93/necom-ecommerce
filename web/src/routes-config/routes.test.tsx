@@ -23,10 +23,10 @@ describe('ROUTES', () => {
     render(<RenderRoutes routes={ROUTES} />, { route: '/' });
 
     expect(
-      within(screen.getByRole('banner')).getByRole('img', { name: COPY.brand }),
+      within(screen.getByRole('banner')).getByRole('img', { name: COPY.brand })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: COPY.products.heading }),
+      screen.getByRole('heading', { level: 1, name: COPY.products.heading })
     ).toBeInTheDocument();
   });
 
@@ -34,13 +34,11 @@ describe('ROUTES', () => {
     render(<RenderRoutes routes={ROUTES} />, { route: '/does-not-exist' });
 
     expect(
-      within(screen.getByRole('banner')).getByRole('img', { name: COPY.brand }),
+      within(screen.getByRole('banner')).getByRole('img', { name: COPY.brand })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: COPY.notFound.title }),
+      screen.getByRole('heading', { level: 1, name: COPY.notFound.title })
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: COPY.products.heading }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: COPY.products.heading })).not.toBeInTheDocument();
   });
 });

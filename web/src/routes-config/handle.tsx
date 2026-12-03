@@ -11,9 +11,7 @@ export function renderRoute(route: AppRoute): ReactElement {
     <Route
       key={route.key}
       path={route.path}
-      element={
-        route.loginRequired ? <PrivateRoute>{content}</PrivateRoute> : content
-      }
+      element={route.loginRequired ? <PrivateRoute>{content}</PrivateRoute> : content}
     >
       {route.routes?.map(renderRoute)}
     </Route>

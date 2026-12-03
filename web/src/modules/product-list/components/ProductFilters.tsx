@@ -29,12 +29,7 @@ export interface Props {
   onSortChange: (value: ProductSortKey) => void;
 }
 
-export function ProductFilters({
-  search,
-  sort,
-  onSearchChange,
-  onSortChange,
-}: Props) {
+export function ProductFilters({ search, sort, onSearchChange, onSortChange }: Props) {
   const [input, setInput] = useState(search);
   const [syncedSearch, setSyncedSearch] = useState(search);
   const debouncedInput = useDebouncedValue(input, SEARCH_DEBOUNCE_MS);

@@ -37,7 +37,7 @@ export const productsSearchBodySchema = z
     {
       path: ['maxPrice'],
       message: 'Must be greater than or equal to minPrice',
-    },
+    }
   );
 
 export const productsSearchQuerySchema = z.strictObject({});

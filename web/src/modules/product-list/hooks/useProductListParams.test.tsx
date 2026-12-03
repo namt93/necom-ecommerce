@@ -60,7 +60,7 @@ describe('useProductListParams', () => {
 
       expect(result.current.page).toBe(1);
       expect(result.current.params.offset).toBe(0);
-    },
+    }
   );
 
   it('falls back to the default sort for an unknown value', () => {
@@ -72,12 +72,8 @@ describe('useProductListParams', () => {
   });
 
   it('ignores a blank search and caps a long one', () => {
-    expect(
-      renderParams('/?search=%20%20').result.current.params,
-    ).not.toHaveProperty('search');
-    expect(
-      renderParams(`/?search=${'a'.repeat(150)}`).result.current.search,
-    ).toHaveLength(100);
+    expect(renderParams('/?search=%20%20').result.current.params).not.toHaveProperty('search');
+    expect(renderParams(`/?search=${'a'.repeat(150)}`).result.current.search).toHaveLength(100);
   });
 
   it('resets the page when the search changes', () => {

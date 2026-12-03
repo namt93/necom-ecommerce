@@ -39,13 +39,7 @@ export function PriceTag({ price, salePrice }: Props) {
       >
         {formatPrice(price)}
       </Typography>
-      {percent > 0 && (
-        <Chip
-          size="small"
-          color="error"
-          label={COPY.products.discount(percent)}
-        />
-      )}
+      {percent > 0 && <Chip size="small" color="error" label={COPY.products.discount(percent)} />}
     </Stack>
   );
 }

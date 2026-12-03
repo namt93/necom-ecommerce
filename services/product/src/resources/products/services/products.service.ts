@@ -1,11 +1,5 @@
-import {
-  findActiveProducts,
-  findKnownOptionValueIds,
-} from '../models/products.list.model.js';
-import type {
-  ProductListFilters,
-  ProductListRow,
-} from '../models/products.list.model.js';
+import { findActiveProducts, findKnownOptionValueIds } from '../models/products.list.model.js';
+import type { ProductListFilters, ProductListRow } from '../models/products.list.model.js';
 
 export type ProductListItem = {
   id: string;
@@ -26,19 +20,16 @@ export type ProductListResponse = {
 
 type Variant = ProductListRow['variants'][number];
 
-const effectivePrice = (variant: Variant): number =>
-  variant.salePrice ?? variant.price;
+const effectivePrice = (variant: Variant): number => variant.salePrice ?? variant.price;
 
 const isCheaper = (candidate: Variant, current: Variant): boolean =>
   effectivePrice(candidate) < effectivePrice(current) ||
-  (effectivePrice(candidate) === effectivePrice(current) &&
-    candidate.price < current.price);
+  (effectivePrice(candidate) === effectivePrice(current) && candidate.price < current.price);
 
 const findCheapestVariant = (variants: Variant[]): Variant | null =>
   variants.reduce<Variant | null>(
-    (cheapest, variant) =>
-      !cheapest || isCheaper(variant, cheapest) ? variant : cheapest,
-    null,
+    (cheapest, variant) => (!cheapest || isCheaper(variant, cheapest) ? variant : cheapest),
+    null
   );
 
 const toListItem = (row: ProductListRow): ProductListItem => {
@@ -57,7 +48,7 @@ const toListItem = (row: ProductListRow): ProductListItem => {
 const toListResponse = (
   filters: ProductListFilters,
   total: number,
-  rows: ProductListRow[],
+  rows: ProductListRow[]
 ): ProductListResponse => ({
   total,
   offset: filters.offset,
@@ -65,16 +56,12 @@ const toListResponse = (
   items: rows.map(toListItem),
 });
 
-export async function listProducts(
-  filters: ProductListFilters,
-): Promise<ProductListResponse> {
+export async function listProducts(filters: ProductListFilters): Promise<ProductListResponse> {
   const { total, rows } = await findActiveProducts(filters);
   return toListResponse(filters, total, rows);
 }
 
-export async function searchProducts(
-  filters: ProductListFilters,
-): Promise<ProductListResponse> {
+export async function searchProducts(filters: ProductListFilters): Promise<ProductListResponse> {
   const options = filters.options?.length
     ? await findKnownOptionValueIds(filters.options)
     : undefined;

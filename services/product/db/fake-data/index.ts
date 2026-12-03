@@ -1,18 +1,8 @@
 import { QueryTypes, type Transaction } from 'sequelize';
 import { sequelize } from '../../src/db.js';
-import {
-  Category,
-  Product,
-  ProductImage,
-  ProductVariant,
-} from '../../src/models/index.js';
+import { Category, Product, ProductImage, ProductVariant } from '../../src/models/index.js';
 import { SeedFailure } from './seed-error.js';
-import {
-  Seeder,
-  optionValueKey,
-  productKey,
-  type SeededVariant,
-} from './seeder.js';
+import { Seeder, optionValueKey, productKey, type SeededVariant } from './seeder.js';
 
 type OptionIds = {
   optionTypeIds: Map<string, number>;
@@ -39,16 +29,14 @@ const seeder = new Seeder();
 const assertTablesExist = async (): Promise<void> => {
   const missing = await sequelize.query<{ name: string }>(
     "SELECT t AS name FROM unnest(ARRAY[:tables]::text[]) AS t WHERE to_regclass('public.' || t) IS NULL",
-    { replacements: { tables: REQUIRED_TABLES }, type: QueryTypes.SELECT },
+    { replacements: { tables: REQUIRED_TABLES }, type: QueryTypes.SELECT }
   );
   if (missing.length > 0) {
     throw new SeedFailure(MISSING_TABLES_MESSAGE);
   }
 };
 
-const seedCategories = async (
-  transaction: Transaction,
-): Promise<Map<string, string>> => {
+const seedCategories = async (transaction: Transaction): Promise<Map<string, string>> => {
   console.log('Seeding [categories]...');
   const rows = seeder.categoryRows();
   const existing = await Category.findAll({
@@ -56,9 +44,7 @@ const seedCategories = async (
     where: { slug: rows.map((row) => row.slug) },
     transaction,
   });
-  const categoryIds = new Map(
-    existing.map((category) => [category.slug, category.id]),
-  );
+  const categoryIds = new Map(existing.map((category) => [category.slug, category.id]));
 
   const missing = rows.filter((row) => !categoryIds.has(row.slug));
   const created =
@@ -71,9 +57,7 @@ const seedCategories = async (
       : [];
   created.forEach((category) => categoryIds.set(category.slug, category.id));
 
-  console.log(
-    `[categories] ${created.length} created, ${rows.length - missing.length} skipped`,
-  );
+  console.log(`[categories] ${created.length} created, ${rows.length - missing.length} skipped`);
   return categoryIds;
 };
 
@@ -86,11 +70,9 @@ const seedOptions = async (transaction: Transaction): Promise<OptionIds> => {
       replacements: { names: typeNames },
       type: QueryTypes.SELECT,
       transaction,
-    },
+    }
   );
-  const optionTypeIds = new Map(
-    existingTypes.map((type) => [type.name, type.id]),
-  );
+  const optionTypeIds = new Map(existingTypes.map((type) => [type.name, type.id]));
 
   let typesCreated = 0;
   for (const name of typeNames) {
@@ -99,15 +81,13 @@ const seedOptions = async (transaction: Transaction): Promise<OptionIds> => {
     }
     const [created] = await sequelize.query<{ id: number }>(
       'INSERT INTO option_types (name) VALUES (:name) RETURNING id',
-      { replacements: { name }, type: QueryTypes.SELECT, transaction },
+      { replacements: { name }, type: QueryTypes.SELECT, transaction }
     );
     optionTypeIds.set(name, created.id);
     typesCreated += 1;
   }
 
-  const typeNameById = new Map(
-    [...optionTypeIds].map(([name, id]) => [id, name]),
-  );
+  const typeNameById = new Map([...optionTypeIds].map(([name, id]) => [id, name]));
   const existingValues = await sequelize.query<{
     id: number;
     optionTypeId: number;
@@ -118,7 +98,7 @@ const seedOptions = async (transaction: Transaction): Promise<OptionIds> => {
       replacements: { typeIds: [...optionTypeIds.values()] },
       type: QueryTypes.SELECT,
       transaction,
-    },
+    }
   );
   const optionValueIds = new Map<string, number>();
   for (const { id, optionTypeId, value } of existingValues) {
@@ -144,14 +124,14 @@ const seedOptions = async (transaction: Transaction): Promise<OptionIds> => {
         },
         type: QueryTypes.SELECT,
         transaction,
-      },
+      }
     );
     optionValueIds.set(key, created.id);
     valuesCreated += 1;
   }
 
   console.log(
-    `[options] types: ${typesCreated} created, ${typeNames.length - typesCreated} skipped; values: ${valuesCreated} created, ${valueRows.length - valuesCreated} skipped`,
+    `[options] types: ${typesCreated} created, ${typeNames.length - typesCreated} skipped; values: ${valuesCreated} created, ${valueRows.length - valuesCreated} skipped`
   );
   return { optionTypeIds, optionValueIds };
 };
@@ -159,7 +139,7 @@ const seedOptions = async (transaction: Transaction): Promise<OptionIds> => {
 const seedProducts = async (
   transaction: Transaction,
   categoryIds: Map<string, string>,
-  { optionTypeIds, optionValueIds }: OptionIds,
+  { optionTypeIds, optionValueIds }: OptionIds
 ): Promise<void> => {
   console.log('Seeding [products]...');
   const plans = seeder.productPlans(categoryIds);
@@ -171,11 +151,11 @@ const seedProducts = async (
     transaction,
   });
   const existingKeys = new Set(
-    existing.map((product) => productKey(product.categoryId, product.name)),
+    existing.map((product) => productKey(product.categoryId, product.name))
   );
 
   const newPlans = plans.filter(
-    (plan) => !existingKeys.has(productKey(plan.row.categoryId, plan.row.name)),
+    (plan) => !existingKeys.has(productKey(plan.row.categoryId, plan.row.name))
   );
   const createdProducts =
     newPlans.length > 0
@@ -185,12 +165,12 @@ const seedProducts = async (
             fields: ['categoryId', 'name', 'description', 'isActive'],
             returning: true,
             transaction,
-          },
+          }
         )
       : [];
 
   const variantPlans = newPlans.flatMap((plan, index) =>
-    seeder.variantPlans(plan, createdProducts[index].id),
+    seeder.variantPlans(plan, createdProducts[index].id)
   );
   const existingSkus = new Set(
     variantPlans.length > 0
@@ -201,11 +181,9 @@ const seedProducts = async (
             transaction,
           })
         ).map((variant) => variant.sku)
-      : [],
+      : []
   );
-  const newVariantPlans = variantPlans.filter(
-    (variant) => !existingSkus.has(variant.row.sku),
-  );
+  const newVariantPlans = variantPlans.filter((variant) => !existingSkus.has(variant.row.sku));
   const createdVariants =
     newVariantPlans.length > 0
       ? await ProductVariant.bulkCreate(
@@ -214,19 +192,17 @@ const seedProducts = async (
             fields: ['productId', 'sku', 'name', 'price', 'salePrice', 'stock'],
             returning: true,
             transaction,
-          },
+          }
         )
       : [];
-  const seededVariants: SeededVariant[] = createdVariants.map(
-    (variant, index) => ({
-      id: variant.id,
-      size: newVariantPlans[index].size,
-      color: newVariantPlans[index].color,
-    }),
-  );
+  const seededVariants: SeededVariant[] = createdVariants.map((variant, index) => ({
+    id: variant.id,
+    size: newVariantPlans[index].size,
+    color: newVariantPlans[index].color,
+  }));
 
   const imageRows = newPlans.flatMap((plan, index) =>
-    seeder.imageRows(plan, createdProducts[index].id),
+    seeder.imageRows(plan, createdProducts[index].id)
   );
   if (imageRows.length > 0) {
     await ProductImage.bulkCreate(imageRows, {
@@ -235,11 +211,7 @@ const seedProducts = async (
     });
   }
 
-  const links = seeder.variantOptionRows(
-    seededVariants,
-    optionTypeIds,
-    optionValueIds,
-  );
+  const links = seeder.variantOptionRows(seededVariants, optionTypeIds, optionValueIds);
   if (links.length > 0) {
     await sequelize.query(
       `INSERT INTO variant_option_values (product_variant_id, option_type_id, option_value_id)
@@ -251,12 +223,12 @@ const seedProducts = async (
           valueIds: links.map((link) => link.optionValueId),
         },
         transaction,
-      },
+      }
     );
   }
 
   console.log(
-    `[products] products: ${createdProducts.length} created, ${plans.length - newPlans.length} skipped; variants: ${createdVariants.length} created, ${variantPlans.length - newVariantPlans.length} skipped; images: ${imageRows.length} created; option links: ${links.length} created`,
+    `[products] products: ${createdProducts.length} created, ${plans.length - newPlans.length} skipped; variants: ${createdVariants.length} created, ${variantPlans.length - newVariantPlans.length} skipped; images: ${imageRows.length} created; option links: ${links.length} created`
   );
 };
 

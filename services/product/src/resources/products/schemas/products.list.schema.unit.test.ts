@@ -8,7 +8,7 @@ const failedFields = (query: unknown): string[] => {
   const result = parse(query);
   if (result.success) return [];
   return result.error.issues.flatMap((issue) =>
-    issue.code === 'unrecognized_keys' ? issue.keys : [issue.path.join('.')],
+    issue.code === 'unrecognized_keys' ? issue.keys : [issue.path.join('.')]
   );
 };
 
@@ -49,30 +49,21 @@ describe('productsListQuerySchema', () => {
     });
   });
 
-  it.each(['0', '101', '-1', 'abc', '', '1.5', '1e1', '0x10'])(
-    'rejects limit=%j',
-    (limit) => {
-      expect(failedFields({ limit })).toEqual(['limit']);
-    },
-  );
+  it.each(['0', '101', '-1', 'abc', '', '1.5', '1e1', '0x10'])('rejects limit=%j', (limit) => {
+    expect(failedFields({ limit })).toEqual(['limit']);
+  });
 
-  it.each(['-1', 'abc', '', '1.5', '99999999999999999999'])(
-    'rejects offset=%j',
-    (offset) => {
-      expect(failedFields({ offset })).toEqual(['offset']);
-    },
-  );
+  it.each(['-1', 'abc', '', '1.5', '99999999999999999999'])('rejects offset=%j', (offset) => {
+    expect(failedFields({ offset })).toEqual(['offset']);
+  });
 
   it('rejects a categoryId that is not a UUID', () => {
     expect(failedFields({ categoryId: 'abc' })).toEqual(['categoryId']);
   });
 
-  it.each(['', '   ', 'a'.repeat(101)])(
-    'rejects an empty or too long search (%#)',
-    (search) => {
-      expect(failedFields({ search })).toEqual(['search']);
-    },
-  );
+  it.each(['', '   ', 'a'.repeat(101)])('rejects an empty or too long search (%#)', (search) => {
+    expect(failedFields({ search })).toEqual(['search']);
+  });
 
   it('rejects orderBy and sort values outside the allowed lists', () => {
     expect(failedFields({ orderBy: 'price' })).toEqual(['orderBy']);
@@ -88,6 +79,6 @@ describe('productsListQuerySchema', () => {
     'rejects the unknown parameter %s',
     (key) => {
       expect(failedFields({ [key]: '1' })).toEqual([key]);
-    },
+    }
   );
 });

@@ -12,9 +12,7 @@ export function PrivateRoute({ children }: Props) {
   const location = useLocation();
 
   if (!isAuthenticated) {
-    return (
-      <Navigate to={ROUTE_NAMES.login} replace state={{ returnTo: location }} />
-    );
+    return <Navigate to={ROUTE_NAMES.login} replace state={{ returnTo: location }} />;
   }
 
   return <>{children}</>;

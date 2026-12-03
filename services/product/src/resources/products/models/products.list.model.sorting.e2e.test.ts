@@ -7,10 +7,7 @@ import {
   createVariant,
   setupCatalogSchema,
 } from '../../../test/catalog.js';
-import {
-  findActiveProducts,
-  findKnownOptionValueIds,
-} from './products.list.model.js';
+import { findActiveProducts, findKnownOptionValueIds } from './products.list.model.js';
 import type { ProductListFilters } from './products.list.model.js';
 
 describe('findActiveProducts listing', () => {
@@ -92,9 +89,7 @@ describe('findActiveProducts listing', () => {
       const names = (await find({ search: 'áo' })).names;
 
       expect(names).toHaveLength(2);
-      expect(names).toEqual(
-        expect.arrayContaining(['Áo Thun Basic', 'áo sơ mi']),
-      );
+      expect(names).toEqual(expect.arrayContaining(['Áo Thun Basic', 'áo sơ mi']));
       expect((await find({ search: 'THUN' })).names).toEqual(['Áo Thun Basic']);
     });
 
@@ -119,18 +114,14 @@ describe('findActiveProducts listing', () => {
     it('does not read a colon as a query parameter', async () => {
       await seedNames(['Áo :optionValueIds', 'Áo thun']);
 
-      expect((await find({ search: ':optionValueIds' })).names).toEqual([
-        'Áo :optionValueIds',
-      ]);
+      expect((await find({ search: ':optionValueIds' })).names).toEqual(['Áo :optionValueIds']);
     });
 
     it('keeps a quote inside the search term from breaking the query', async () => {
       await seedNames(["Men's shirt", 'Shirt']);
 
       expect((await find({ search: "'s" })).names).toEqual(["Men's shirt"]);
-      expect((await find({ search: "'; DROP TABLE products; --" })).total).toBe(
-        0,
-      );
+      expect((await find({ search: "'; DROP TABLE products; --" })).total).toBe(0);
       expect((await find()).total).toBe(2);
     });
 
@@ -167,17 +158,21 @@ describe('findActiveProducts listing', () => {
     it('orders by creation date with the newest first', async () => {
       await seedByAge();
 
-      expect(
-        (await find({ orderBy: 'createdAt', sort: 'desc' })).names,
-      ).toEqual(['Newest', 'Middle', 'Oldest']);
+      expect((await find({ orderBy: 'createdAt', sort: 'desc' })).names).toEqual([
+        'Newest',
+        'Middle',
+        'Oldest',
+      ]);
     });
 
     it('orders by creation date with the oldest first', async () => {
       await seedByAge();
 
-      expect((await find({ orderBy: 'createdAt', sort: 'asc' })).names).toEqual(
-        ['Oldest', 'Middle', 'Newest'],
-      );
+      expect((await find({ orderBy: 'createdAt', sort: 'asc' })).names).toEqual([
+        'Oldest',
+        'Middle',
+        'Newest',
+      ]);
     });
 
     it('orders by name in both directions', async () => {
@@ -260,9 +255,7 @@ describe('findActiveProducts listing', () => {
     it('returns a short last page', async () => {
       await seedNumbered(7);
 
-      expect((await find({ limit: 3, offset: 6 })).names).toEqual([
-        'Product 07',
-      ]);
+      expect((await find({ limit: 3, offset: 6 })).names).toEqual(['Product 07']);
     });
 
     it('returns an empty page with the real total past the end', async () => {
@@ -283,9 +276,7 @@ describe('findActiveProducts listing', () => {
         ...(await find({ limit: 3, offset: 6 })).names,
       ];
 
-      expect(names).toEqual(
-        Array.from({ length: 7 }, (_, index) => `Product 0${index + 1}`),
-      );
+      expect(names).toEqual(Array.from({ length: 7 }, (_, index) => `Product 0${index + 1}`));
     });
 
     it('issues the same number of statements whatever the limit', async () => {
@@ -373,7 +364,7 @@ describe('findActiveProducts listing', () => {
       const black = await createOptionValue('Colour', 'Black');
 
       expect(await findKnownOptionValueIds([black, 999999, m])).toEqual(
-        [m, black].sort((a, b) => a - b),
+        [m, black].sort((a, b) => a - b)
       );
     });
 

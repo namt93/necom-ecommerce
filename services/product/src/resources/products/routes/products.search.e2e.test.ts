@@ -310,9 +310,7 @@ describe('v1:integration:products search', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('Invalid request body');
-      expect(response.body.details).toEqual([
-        { field, message: expect.any(String) },
-      ]);
+      expect(response.body.details).toEqual([{ field, message: expect.any(String) }]);
     });
 
     it('responds 400 for more than 20 option ids', async () => {
@@ -321,9 +319,7 @@ describe('v1:integration:products search', () => {
       });
 
       expect(response.status).toBe(400);
-      expect(response.body.details).toEqual([
-        { field: 'options', message: expect.any(String) },
-      ]);
+      expect(response.body.details).toEqual([{ field: 'options', message: expect.any(String) }]);
     });
 
     it('responds 400 when minPrice is above maxPrice', async () => {
@@ -366,9 +362,7 @@ describe('v1:integration:products search', () => {
       await createVariant({ productId, price: 100000 });
 
       const unfiltered = await search({});
-      const response = await request(app)
-        .post(`${SEARCH_URL}?minPrice=999999999`)
-        .send({});
+      const response = await request(app).post(`${SEARCH_URL}?minPrice=999999999`).send({});
 
       expect(unfiltered.body.total).toBe(1);
       expect(response.status).toBe(400);
@@ -379,9 +373,7 @@ describe('v1:integration:products search', () => {
     });
 
     it('rejects any query parameter and names each one', async () => {
-      const response = await request(app)
-        .post(`${SEARCH_URL}?foo=1&bar=2`)
-        .send({});
+      const response = await request(app).post(`${SEARCH_URL}?foo=1&bar=2`).send({});
 
       expect(response.status).toBe(400);
       expect(response.body.details).toEqual([
@@ -391,9 +383,7 @@ describe('v1:integration:products search', () => {
     });
 
     it('reports a bad query string before a bad body', async () => {
-      const response = await request(app)
-        .post(`${SEARCH_URL}?foo=1`)
-        .send({ limit: 0 });
+      const response = await request(app).post(`${SEARCH_URL}?foo=1`).send({ limit: 0 });
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('Invalid query parameters');
@@ -429,9 +419,7 @@ describe('v1:integration:products search', () => {
     });
 
     it('responds 415 for an unsupported charset without logging an error', async () => {
-      const consoleError = jest
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
 
       const response = await request(app)
         .post(SEARCH_URL)
@@ -444,9 +432,7 @@ describe('v1:integration:products search', () => {
     });
 
     it('responds 415 for an unsupported content encoding without logging an error', async () => {
-      const consoleError = jest
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
 
       const response = await request(app)
         .post(SEARCH_URL)
@@ -477,9 +463,7 @@ describe('v1:integration:products search', () => {
 
   describe('when the database fails', () => {
     it('responds 500 with a generic message and no SQL', async () => {
-      const consoleError = jest
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
       jest
         .spyOn(sequelize, 'query')
         .mockRejectedValue(new Error('relation "products" does not exist'));

@@ -60,8 +60,7 @@ export type VariantOptionRow = {
   optionValueId: number;
 };
 
-export const productKey = (categoryId: string, name: string): string =>
-  `${categoryId}|${name}`;
+export const productKey = (categoryId: string, name: string): string => `${categoryId}|${name}`;
 
 export const optionValueKey = (optionTypeName: string, value: string): string =>
   `${optionTypeName}|${value}`;
@@ -80,8 +79,7 @@ const lookup = <K, V>(map: Map<K, V>, key: K): V => {
 const STOCK_SLOTS_PER_PRODUCT = 8;
 const STOCK_SLOTS_PER_CATEGORY = 1000;
 
-const stockFor = (slot: number): number =>
-  slot % 13 === 6 ? 0 : 3 + ((slot * 11) % 38);
+const stockFor = (slot: number): number => (slot % 13 === 6 ? 0 : 3 + ((slot * 11) % 38));
 
 const imagePath = (category: CatalogCategory, imageNumber: number): string =>
   `images/products/${category.slug}/${String(imageNumber).padStart(2, '0')}.jpg`;
@@ -97,10 +95,10 @@ const catalogProducts = (category: CatalogCategory): CatalogProduct[] =>
           SPECIAL_PRODUCTS.filter(
             (special) =>
               specialKey(special.categorySlug, special.productSlug) ===
-              specialKey(category.slug, `${style.slug}-${material.slug}`),
-          ).map((special) => special.marker),
+              specialKey(category.slug, `${style.slug}-${material.slug}`)
+          ).map((special) => special.marker)
         ),
-      })),
+      }))
     )
     .slice(0, category.productCount);
 
@@ -133,10 +131,7 @@ export class Seeder {
         row: {
           categoryId,
           name: `${category.productNamePrefix} ${product.suffix}`,
-          description: category.descriptionTemplate.replace(
-            SUFFIX_PLACEHOLDER,
-            product.suffix,
-          ),
+          description: category.descriptionTemplate.replace(SUFFIX_PLACEHOLDER, product.suffix),
           isActive: !product.markers.has('inactive'),
         },
         category,
@@ -147,19 +142,16 @@ export class Seeder {
     });
 
     const plannedKeys = new Set(
-      plans.map((plan) => specialKey(plan.category.slug, plan.product.slug)),
+      plans.map((plan) => specialKey(plan.category.slug, plan.product.slug))
     );
     const unknown = SPECIAL_PRODUCTS.filter(
-      (special) =>
-        !plannedKeys.has(specialKey(special.categorySlug, special.productSlug)),
+      (special) => !plannedKeys.has(specialKey(special.categorySlug, special.productSlug))
     );
     if (unknown.length > 0) {
       throw new Error(
         `Special products not in the catalog: ${unknown
-          .map((special) =>
-            specialKey(special.categorySlug, special.productSlug),
-          )
-          .join(', ')}`,
+          .map((special) => specialKey(special.categorySlug, special.productSlug))
+          .join(', ')}`
       );
     }
 
@@ -175,8 +167,7 @@ export class Seeder {
     const price = category.basePrice + position * category.priceStep;
     const salePrice =
       position % SALE_EVERY === SALE_POSITION_REMAINDER
-        ? Math.round((price * SALE_PERCENT) / (100 * PRICE_ROUNDING)) *
-          PRICE_ROUNDING
+        ? Math.round((price * SALE_PERCENT) / (100 * PRICE_ROUNDING)) * PRICE_ROUNDING
         : null;
     const soldOut = product.markers.has('soldOut');
 
@@ -199,7 +190,7 @@ export class Seeder {
           size,
           color: color.value,
         };
-      }),
+      })
     );
   }
 
@@ -212,19 +203,16 @@ export class Seeder {
       { length: Math.min(IMAGES_PER_PRODUCT, category.imageCount) },
       (_, index) => ({
         productId,
-        path: imagePath(
-          category,
-          ((position + index) % category.imageCount) + 1,
-        ),
+        path: imagePath(category, ((position + index) % category.imageCount) + 1),
         position: index,
-      }),
+      })
     );
   }
 
   variantOptionRows(
     variants: SeededVariant[],
     optionTypeIds: Map<string, number>,
-    optionValueIds: Map<string, number>,
+    optionValueIds: Map<string, number>
   ): VariantOptionRow[] {
     const sizeTypeId = lookup(optionTypeIds, SIZE_OPTION.name);
     const colorTypeId = lookup(optionTypeIds, COLOR_OPTION.name);
@@ -232,18 +220,12 @@ export class Seeder {
       {
         productVariantId: id,
         optionTypeId: sizeTypeId,
-        optionValueId: lookup(
-          optionValueIds,
-          optionValueKey(SIZE_OPTION.name, size),
-        ),
+        optionValueId: lookup(optionValueIds, optionValueKey(SIZE_OPTION.name, size)),
       },
       {
         productVariantId: id,
         optionTypeId: colorTypeId,
-        optionValueId: lookup(
-          optionValueIds,
-          optionValueKey(COLOR_OPTION.name, color),
-        ),
+        optionValueId: lookup(optionValueIds, optionValueKey(COLOR_OPTION.name, color)),
       },
     ]);
   }

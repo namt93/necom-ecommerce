@@ -10,7 +10,7 @@ const renderLayout = () =>
       <Route element={<AppLayout />}>
         <Route path="/" element={<p>home content</p>} />
       </Route>
-    </Routes>,
+    </Routes>
   );
 
 describe('AppLayout', () => {
@@ -18,21 +18,21 @@ describe('AppLayout', () => {
     renderLayout();
 
     const header = screen.getByRole('banner');
-    expect(
-      within(header).getByRole('link', { name: COPY.brand }),
-    ).toHaveAttribute('href', '/');
+    expect(within(header).getByRole('link', { name: COPY.brand })).toHaveAttribute('href', '/');
   });
 
   it('shows the login and cart icons as links in the header', () => {
     renderLayout();
 
     const header = screen.getByRole('banner');
-    expect(
-      within(header).getByRole('link', { name: COPY.header.login }),
-    ).toHaveAttribute('href', '/login');
-    expect(
-      within(header).getByRole('link', { name: COPY.header.cart }),
-    ).toHaveAttribute('href', '/cart');
+    expect(within(header).getByRole('link', { name: COPY.header.login })).toHaveAttribute(
+      'href',
+      '/login'
+    );
+    expect(within(header).getByRole('link', { name: COPY.header.cart })).toHaveAttribute(
+      'href',
+      '/cart'
+    );
   });
 
   it('renders the page and the footer', () => {

@@ -109,9 +109,7 @@ describe('v1:integration:products list', () => {
     const response = await request(app).get(PRODUCTS_URL);
 
     expect(response.body.total).toBe(1);
-    expect(
-      response.body.items.map((item: { name: string }) => item.name),
-    ).toEqual(['Active']);
+    expect(response.body.items.map((item: { name: string }) => item.name)).toEqual(['Active']);
   });
 
   it('paginates with limit and offset and keeps the real total', async () => {
@@ -126,9 +124,7 @@ describe('v1:integration:products list', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({ total: 5, offset: 2, limit: 2 });
-    expect(
-      response.body.items.map((item: { name: string }) => item.name),
-    ).toEqual(['C', 'D']);
+    expect(response.body.items.map((item: { name: string }) => item.name)).toEqual(['C', 'D']);
   });
 
   it('returns an empty page with the real total past the end', async () => {
@@ -153,45 +149,24 @@ describe('v1:integration:products list', () => {
     await createProduct({ categoryId: shirts, name: 'Red shirt' });
     await createProduct({ categoryId: jackets, name: 'Blue jacket' });
 
-    const byCategory = await request(app)
-      .get(PRODUCTS_URL)
-      .query({ categoryId: shirts });
-    const byName = await request(app)
-      .get(PRODUCTS_URL)
-      .query({ search: 'BLUE' });
-    const both = await request(app)
-      .get(PRODUCTS_URL)
-      .query({ categoryId: shirts, search: 'blue' });
+    const byCategory = await request(app).get(PRODUCTS_URL).query({ categoryId: shirts });
+    const byName = await request(app).get(PRODUCTS_URL).query({ search: 'BLUE' });
+    const both = await request(app).get(PRODUCTS_URL).query({ categoryId: shirts, search: 'blue' });
 
     expect(byCategory.body.total).toBe(2);
     expect(byName.body.total).toBe(2);
-    expect(both.body.items.map((item: { name: string }) => item.name)).toEqual([
-      'Blue shirt',
-    ]);
+    expect(both.body.items.map((item: { name: string }) => item.name)).toEqual(['Blue shirt']);
   });
 
   it('orders by name in either direction', async () => {
     const categoryId = await createCategory();
-    for (const name of ['B', 'A', 'C'])
-      await createProduct({ categoryId, name });
+    for (const name of ['B', 'A', 'C']) await createProduct({ categoryId, name });
 
-    const asc = await request(app)
-      .get(PRODUCTS_URL)
-      .query({ orderBy: 'name', sort: 'asc' });
-    const desc = await request(app)
-      .get(PRODUCTS_URL)
-      .query({ orderBy: 'name', sort: 'desc' });
+    const asc = await request(app).get(PRODUCTS_URL).query({ orderBy: 'name', sort: 'asc' });
+    const desc = await request(app).get(PRODUCTS_URL).query({ orderBy: 'name', sort: 'desc' });
 
-    expect(asc.body.items.map((item: { name: string }) => item.name)).toEqual([
-      'A',
-      'B',
-      'C',
-    ]);
-    expect(desc.body.items.map((item: { name: string }) => item.name)).toEqual([
-      'C',
-      'B',
-      'A',
-    ]);
+    expect(asc.body.items.map((item: { name: string }) => item.name)).toEqual(['A', 'B', 'C']);
+    expect(desc.body.items.map((item: { name: string }) => item.name)).toEqual(['C', 'B', 'A']);
   });
 
   describe('invalid query', () => {
@@ -210,41 +185,29 @@ describe('v1:integration:products list', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.error).toBe('Invalid query parameters');
-      expect(response.body.details).toEqual([
-        { field, message: expect.any(String) },
-      ]);
+      expect(response.body.details).toEqual([{ field, message: expect.any(String) }]);
     });
 
-    it.each([
-      'foo=bar',
-      'minPrice=100',
-      'maxPrice=100',
-      'options=1',
-      'onSale=true',
-    ])(
+    it.each(['foo=bar', 'minPrice=100', 'maxPrice=100', 'options=1', 'onSale=true'])(
       'responds 400 and names the unknown parameter in %s',
       async (queryString) => {
-        const response = await request(app).get(
-          `${PRODUCTS_URL}?${queryString}`,
-        );
+        const response = await request(app).get(`${PRODUCTS_URL}?${queryString}`);
         const [name] = queryString.split('=');
 
         expect(response.status).toBe(400);
-        expect(response.body.details).toEqual([
-          { field: name, message: 'Unknown parameter' },
-        ]);
-      },
+        expect(response.body.details).toEqual([{ field: name, message: 'Unknown parameter' }]);
+      }
     );
 
     it('reports every problem at once', async () => {
-      const response = await request(app).get(
-        `${PRODUCTS_URL}?limit=0&offset=-1&foo=1`,
-      );
+      const response = await request(app).get(`${PRODUCTS_URL}?limit=0&offset=-1&foo=1`);
 
       expect(response.status).toBe(400);
-      expect(
-        response.body.details.map((detail: { field: string }) => detail.field),
-      ).toEqual(['limit', 'offset', 'foo']);
+      expect(response.body.details.map((detail: { field: string }) => detail.field)).toEqual([
+        'limit',
+        'offset',
+        'foo',
+      ]);
     });
   });
 

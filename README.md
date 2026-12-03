@@ -27,13 +27,13 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
 
 ### Services
 
-| Service     | Responsibility                                            | Port | Status                    |
-|-------------|-----------------------------------------------------------|------|---------------------------|
+| Service     | Responsibility                                                                      | Port | Status                                               |
+| ----------- | ----------------------------------------------------------------------------------- | ---- | ---------------------------------------------------- |
 | **User**    | Profile, roles, saved addresses, feature flags (planned). Login is handled by Auth0 | 3013 | ✅ Skeleton (`/health` only), plus the `users` table |
-| **Product** | Products, categories, prices, stock                       | 3012 | ✅ Skeleton (`/health` only) |
-| **Order**   | Cart, checkout, order status, Stripe payments + webhooks  | 3011 | ✅ Skeleton (`/health` only) |
-| **Web**     | Storefront UI                                             | 5173 | ✅ Product list (anonymous) |
-| **Gateway** | Single entry point: routes `/api/users`, `/api/products`, `/api/orders` | 8080 | 📝 Planned |
+| **Product** | Products, categories, prices, stock                                                 | 3012 | ✅ Skeleton (`/health` only)                         |
+| **Order**   | Cart, checkout, order status, Stripe payments + webhooks                            | 3011 | ✅ Skeleton (`/health` only)                         |
+| **Web**     | Storefront UI                                                                       | 5173 | ✅ Product list (anonymous)                          |
+| **Gateway** | Single entry point: routes `/api/users`, `/api/products`, `/api/orders`             | 8080 | 📝 Planned                                           |
 
 ### Design rules
 
@@ -79,19 +79,19 @@ Stripe → Order service
 
 ## Tech stack
 
-| Area            | Technology                                             | Status     |
-|-----------------|--------------------------------------------------------|------------|
-| Runtime         | Node.js 22                                             | ✅ In use  |
-| Monorepo        | npm workspaces (`packages/*`, `services/*`, `web`)     | ✅ In use  |
-| Backend         | Express 5 + TypeScript (ESM, strict), `tsx watch` in dev | ✅ In use |
-| Frontend        | React 18 + TypeScript + Vite, Material UI 5, TanStack Query, React Router 7, Vitest | ✅ In use  |
-| Linting / format | ESLint (flat config, typescript-eslint) + Prettier    | ✅ In use  |
-| Gateway         | NGINX                                                  | 📝 Planned |
-| Authentication  | Auth0                                                  | 📝 Planned |
-| Database        | PostgreSQL 17, Sequelize, umzug migrations             | ✅ In use  |
-| Payments        | Stripe Checkout + webhooks                             | 📝 Planned |
-| Local environment | Docker Compose (PostgreSQL)                          | ✅ In use  |
-| Infrastructure  | Terraform                                              | 📝 Planned |
+| Area              | Technology                                                                          | Status     |
+| ----------------- | ----------------------------------------------------------------------------------- | ---------- |
+| Runtime           | Node.js 22                                                                          | ✅ In use  |
+| Monorepo          | npm workspaces (`packages/*`, `services/*`, `web`)                                  | ✅ In use  |
+| Backend           | Express 5 + TypeScript (ESM, strict), `tsx watch` in dev                            | ✅ In use  |
+| Frontend          | React 18 + TypeScript + Vite, Material UI 5, TanStack Query, React Router 7, Vitest | ✅ In use  |
+| Linting / format  | ESLint (flat config, typescript-eslint) + Prettier                                  | ✅ In use  |
+| Gateway           | NGINX                                                                               | 📝 Planned |
+| Authentication    | Auth0                                                                               | 📝 Planned |
+| Database          | PostgreSQL 17, Sequelize, umzug migrations                                          | ✅ In use  |
+| Payments          | Stripe Checkout + webhooks                                                          | 📝 Planned |
+| Local environment | Docker Compose (PostgreSQL)                                                         | ✅ In use  |
+| Infrastructure    | Terraform                                                                           | 📝 Planned |
 
 ## Project structure
 
@@ -239,39 +239,39 @@ There are no tests yet. `npm test` currently fails because the placeholder packa
 
 Root `.env` (read by Docker Compose, copy from `.env.example`):
 
-| Variable                                          | Description                                      | Example                |
-|---------------------------------------------------|--------------------------------------------------|------------------------|
-| `DB_PORT`                                         | Host port PostgreSQL is published on             | `6001`                 |
-| `DB_SUPERUSER_USERNAME`, `DB_SUPERUSER_PASSWORD`  | PostgreSQL admin account                         | `postgres`             |
-| `USER_DB_USERNAME`, `USER_DB_PASSWORD`            | Login role that owns `user_db`                   | `user_svc`             |
-| `PRODUCT_DB_USERNAME`, `PRODUCT_DB_PASSWORD`      | Login role that owns `product_db`                | `product_svc`          |
-| `ORDER_DB_USERNAME`, `ORDER_DB_PASSWORD`          | Login role that owns `order_db`                  | `order_svc`            |
+| Variable                                         | Description                          | Example       |
+| ------------------------------------------------ | ------------------------------------ | ------------- |
+| `DB_PORT`                                        | Host port PostgreSQL is published on | `6001`        |
+| `DB_SUPERUSER_USERNAME`, `DB_SUPERUSER_PASSWORD` | PostgreSQL admin account             | `postgres`    |
+| `USER_DB_USERNAME`, `USER_DB_PASSWORD`           | Login role that owns `user_db`       | `user_svc`    |
+| `PRODUCT_DB_USERNAME`, `PRODUCT_DB_PASSWORD`     | Login role that owns `product_db`    | `product_svc` |
+| `ORDER_DB_USERNAME`, `ORDER_DB_PASSWORD`         | Login role that owns `order_db`      | `order_svc`   |
 
 Service `.env` (`services/<name>/.env`, copy from `.env.example`):
 
-| Variable                | Description                                  | Example                                          | Status     |
-|-------------------------|----------------------------------------------|--------------------------------------------------|------------|
-| `PORT`                  | Port a service listens on (optional)         | `3013`                                           | ✅ In use  |
-| `DB_HOST`               | PostgreSQL host                              | `localhost`                                      | ✅ In use  |
-| `DB_PORT`               | PostgreSQL port (same as the root `DB_PORT`) | `6001`                                           | ✅ In use  |
-| `DB_NAME`               | The service's own database                   | `user_db`                                        | ✅ In use  |
-| `DB_USER`               | The service's own role                       | `user_svc`                                       | ✅ In use  |
-| `DB_PASSWORD`           | That role's password                         | `change-me-user`                                 | ✅ In use  |
-| `AUTH0_ISSUER_BASE_URL` | Auth0 tenant URL that issues access tokens   | `https://<tenant>.auth0.com/`                    | 📝 Planned |
-| `AUTH0_AUDIENCE`        | API identifier the access token must target  | `https://api.<your-domain>`                      | 📝 Planned |
-| `STRIPE_SECRET_KEY`     | Stripe secret key (Order service only)       | `sk_test_...`                                    | 📝 Planned |
-| `STRIPE_WEBHOOK_SECRET` | Signing secret for verifying Stripe webhooks | `whsec_...`                                      | 📝 Planned |
-| `CHECKOUT_SUCCESS_URL`  | Where Stripe redirects after payment         | `http://localhost:5173/checkout/success`         | 📝 Planned |
-| `CHECKOUT_CANCEL_URL`   | Where Stripe redirects on cancel             | `http://localhost:5173/cart`                     | 📝 Planned |
+| Variable                | Description                                  | Example                                  | Status     |
+| ----------------------- | -------------------------------------------- | ---------------------------------------- | ---------- |
+| `PORT`                  | Port a service listens on (optional)         | `3013`                                   | ✅ In use  |
+| `DB_HOST`               | PostgreSQL host                              | `localhost`                              | ✅ In use  |
+| `DB_PORT`               | PostgreSQL port (same as the root `DB_PORT`) | `6001`                                   | ✅ In use  |
+| `DB_NAME`               | The service's own database                   | `user_db`                                | ✅ In use  |
+| `DB_USER`               | The service's own role                       | `user_svc`                               | ✅ In use  |
+| `DB_PASSWORD`           | That role's password                         | `change-me-user`                         | ✅ In use  |
+| `AUTH0_ISSUER_BASE_URL` | Auth0 tenant URL that issues access tokens   | `https://<tenant>.auth0.com/`            | 📝 Planned |
+| `AUTH0_AUDIENCE`        | API identifier the access token must target  | `https://api.<your-domain>`              | 📝 Planned |
+| `STRIPE_SECRET_KEY`     | Stripe secret key (Order service only)       | `sk_test_...`                            | 📝 Planned |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret for verifying Stripe webhooks | `whsec_...`                              | 📝 Planned |
+| `CHECKOUT_SUCCESS_URL`  | Where Stripe redirects after payment         | `http://localhost:5173/checkout/success` | 📝 Planned |
+| `CHECKOUT_CANCEL_URL`   | Where Stripe redirects on cancel             | `http://localhost:5173/cart`             | 📝 Planned |
 
 Web `.env` (`web/.env`, copy from `web/.env.example`). `VITE_` values ship to the browser, so they are public, never secrets:
 
-| Variable               | Description                                  | Example                       | Status     |
-|------------------------|----------------------------------------------|-------------------------------|------------|
-| `VITE_ASSET_BASE`      | Base URL for product images (optional)       | *(empty)*                     | ✅ In use  |
-| `VITE_AUTH0_DOMAIN`    | Auth0 tenant domain                          | `<tenant>.auth0.com`          | 📝 Planned |
-| `VITE_AUTH0_CLIENT_ID` | Auth0 application's public client id         | `<client-id>`                 | 📝 Planned |
-| `VITE_AUTH0_AUDIENCE`  | API identifier to request tokens for         | `https://api.<your-domain>`   | 📝 Planned |
+| Variable               | Description                            | Example                     | Status     |
+| ---------------------- | -------------------------------------- | --------------------------- | ---------- |
+| `VITE_ASSET_BASE`      | Base URL for product images (optional) | _(empty)_                   | ✅ In use  |
+| `VITE_AUTH0_DOMAIN`    | Auth0 tenant domain                    | `<tenant>.auth0.com`        | 📝 Planned |
+| `VITE_AUTH0_CLIENT_ID` | Auth0 application's public client id   | `<client-id>`               | 📝 Planned |
+| `VITE_AUTH0_AUDIENCE`  | API identifier to request tokens for   | `https://api.<your-domain>` | 📝 Planned |
 
 > Never commit real keys or passwords. `.env` files are git-ignored; only `.env.example` files are committed.
 

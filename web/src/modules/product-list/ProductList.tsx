@@ -4,10 +4,7 @@ import { ProductFilters } from '@/modules/product-list/components/ProductFilters
 import { ProductGrid } from '@/modules/product-list/components/ProductGrid';
 import { ProductListPagination } from '@/modules/product-list/components/ProductListPagination';
 import { ProductListSkeleton } from '@/modules/product-list/components/ProductListSkeleton';
-import {
-  PAGE_SIZE,
-  useProductListParams,
-} from '@/modules/product-list/hooks/useProductListParams';
+import { PAGE_SIZE, useProductListParams } from '@/modules/product-list/hooks/useProductListParams';
 import { useQueryProducts } from '@/services/api/products';
 import type { ProductListParams } from '@/types/product';
 
@@ -18,12 +15,7 @@ interface ResultsProps {
   onPageChange: (page: number) => void;
 }
 
-function ProductListResults({
-  params,
-  search,
-  page,
-  onPageChange,
-}: ResultsProps) {
+function ProductListResults({ params, search, page, onPageChange }: ResultsProps) {
   const { data, isPending, isError, refetch } = useQueryProducts(params);
 
   if (isPending) return <ProductListSkeleton />;
@@ -64,8 +56,7 @@ function ProductListResults({
 }
 
 export function ProductList() {
-  const { search, sort, page, params, setSearch, setSort, setPage } =
-    useProductListParams();
+  const { search, sort, page, params, setSearch, setSort, setPage } = useProductListParams();
 
   return (
     <Stack spacing={3}>
@@ -75,12 +66,7 @@ export function ProductList() {
         onSearchChange={setSearch}
         onSortChange={setSort}
       />
-      <ProductListResults
-        params={params}
-        search={search}
-        page={page}
-        onPageChange={setPage}
-      />
+      <ProductListResults params={params} search={search} page={page} onPageChange={setPage} />
     </Stack>
   );
 }

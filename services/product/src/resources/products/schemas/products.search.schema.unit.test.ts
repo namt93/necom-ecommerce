@@ -1,7 +1,4 @@
-import {
-  productsSearchBodySchema,
-  productsSearchQuerySchema,
-} from './products.search.schema.js';
+import { productsSearchBodySchema, productsSearchQuerySchema } from './products.search.schema.js';
 
 const CATEGORY_ID = '3f2b8a52-6c1e-4d0a-9b57-2e8f4c1a7d90';
 
@@ -11,7 +8,7 @@ const failedFields = (body: unknown): string[] => {
   const result = parse(body);
   if (result.success) return [];
   return result.error.issues.flatMap((issue) =>
-    issue.code === 'unrecognized_keys' ? issue.keys : [issue.path.join('.')],
+    issue.code === 'unrecognized_keys' ? issue.keys : [issue.path.join('.')]
   );
 };
 
@@ -51,12 +48,9 @@ describe('productsSearchBodySchema', () => {
       expect(failedFields({ limit })).toEqual(['limit']);
     });
 
-    it.each([-1, 1.5, '5', Number.MAX_SAFE_INTEGER + 1])(
-      'rejects offset %j',
-      (offset) => {
-        expect(failedFields({ offset })).toEqual(['offset']);
-      },
-    );
+    it.each([-1, 1.5, '5', Number.MAX_SAFE_INTEGER + 1])('rejects offset %j', (offset) => {
+      expect(failedFields({ offset })).toEqual(['offset']);
+    });
 
     it('accepts the limit bounds', () => {
       expect(parse({ limit: 1 }).success).toBe(true);
@@ -74,9 +68,7 @@ describe('productsSearchBodySchema', () => {
     });
 
     it('accepts a zero price and the maximum price', () => {
-      expect(parse({ minPrice: 0, maxPrice: 1_000_000_000 }).success).toBe(
-        true,
-      );
+      expect(parse({ minPrice: 0, maxPrice: 1_000_000_000 }).success).toBe(true);
     });
 
     it('accepts equal bounds', () => {
@@ -84,17 +76,13 @@ describe('productsSearchBodySchema', () => {
     });
 
     it('rejects a minPrice above maxPrice and names maxPrice', () => {
-      expect(failedFields({ minPrice: 500000, maxPrice: 100000 })).toEqual([
-        'maxPrice',
-      ]);
+      expect(failedFields({ minPrice: 500000, maxPrice: 100000 })).toEqual(['maxPrice']);
     });
   });
 
   describe('options', () => {
     it('removes duplicate ids and keeps the order', () => {
-      expect(parse({ options: [3, 1, 3, 2, 1] }).data?.options).toEqual([
-        3, 1, 2,
-      ]);
+      expect(parse({ options: [3, 1, 3, 2, 1] }).data?.options).toEqual([3, 1, 2]);
     });
 
     it('accepts an empty list', () => {
@@ -106,7 +94,7 @@ describe('productsSearchBodySchema', () => {
       (options) => {
         expect(failedFields({ options })).toHaveLength(1);
         expect(failedFields({ options })[0]).toMatch(/^options\.0$/);
-      },
+      }
     );
 
     it('rejects a value that is not an array', () => {
@@ -142,12 +130,9 @@ describe('productsSearchBodySchema', () => {
     expect(failedFields({ categoryId: 'abc' })).toEqual(['categoryId']);
   });
 
-  it.each(['', '   ', 'a'.repeat(101), 5])(
-    'rejects the search term %j',
-    (search) => {
-      expect(failedFields({ search })).toEqual(['search']);
-    },
-  );
+  it.each(['', '   ', 'a'.repeat(101), 5])('rejects the search term %j', (search) => {
+    expect(failedFields({ search })).toEqual(['search']);
+  });
 
   it('rejects orderBy and sort values outside the allowed lists', () => {
     expect(failedFields({ orderBy: 'price' })).toEqual(['orderBy']);
@@ -158,12 +143,9 @@ describe('productsSearchBodySchema', () => {
     expect(failedFields({ foo: 'bar', size: 'M' })).toEqual(['foo', 'size']);
   });
 
-  it.each([undefined, null, 'text', 5, []])(
-    'rejects a body that is not an object (%j)',
-    (body) => {
-      expect(parse(body).success).toBe(false);
-    },
-  );
+  it.each([undefined, null, 'text', 5, []])('rejects a body that is not an object (%j)', (body) => {
+    expect(parse(body).success).toBe(false);
+  });
 });
 
 describe('productsSearchQuerySchema', () => {
@@ -171,12 +153,9 @@ describe('productsSearchQuerySchema', () => {
     expect(productsSearchQuerySchema.safeParse({}).success).toBe(true);
   });
 
-  it.each(['minPrice', 'limit', 'options', 'foo'])(
-    'rejects the query parameter %s',
-    (key) => {
-      const result = productsSearchQuerySchema.safeParse({ [key]: '1' });
+  it.each(['minPrice', 'limit', 'options', 'foo'])('rejects the query parameter %s', (key) => {
+    const result = productsSearchQuerySchema.safeParse({ [key]: '1' });
 
-      expect(result.success).toBe(false);
-    },
-  );
+    expect(result.success).toBe(false);
+  });
 });
