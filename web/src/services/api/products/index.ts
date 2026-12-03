@@ -6,12 +6,11 @@ import type { ProductListParams, ProductListResponse } from '@/types/product';
 
 export function useQueryProducts(
   params: ProductListParams,
-  options?: AppQueryOptions<ProductListResponse>,
+  options?: AppQueryOptions<ProductListResponse>
 ) {
   return useQuery<ProductListResponse, AxiosError>({
     queryKey: [apiUrls.products, params],
-    queryFn: ({ signal }) =>
-      get<ProductListResponse>(apiUrls.products, params, signal),
+    queryFn: ({ signal }) => get<ProductListResponse>(apiUrls.products, params, signal),
     placeholderData: keepPreviousData,
     ...options,
   });

@@ -70,10 +70,7 @@ export function AppLayout() {
       <Container component="main" maxWidth="lg" sx={{ flex: 1, py: 4 }}>
         <Outlet />
       </Container>
-      <Box
-        component="footer"
-        sx={{ py: 3, borderTop: 1, borderColor: 'divider' }}
-      >
+      <Box component="footer" sx={{ py: 3, borderTop: 1, borderColor: 'divider' }}>
         <Typography variant="body2" color="text.secondary" align="center">
           {COPY.footer}
         </Typography>

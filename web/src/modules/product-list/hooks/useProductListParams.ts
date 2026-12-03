@@ -9,10 +9,7 @@ export const SORT_KEYS = ['newest', 'name-asc', 'name-desc'] as const;
 
 export type ProductSortKey = (typeof SORT_KEYS)[number];
 
-const SORT_PARAMS: Record<
-  ProductSortKey,
-  Pick<ProductListParams, 'orderBy' | 'sort'>
-> = {
+const SORT_PARAMS: Record<ProductSortKey, Pick<ProductListParams, 'orderBy' | 'sort'>> = {
   newest: { orderBy: 'createdAt', sort: 'desc' },
   'name-asc': { orderBy: 'name', sort: 'asc' },
   'name-desc': { orderBy: 'name', sort: 'desc' },
@@ -29,9 +26,7 @@ const parsePage = (value: string | null): number =>
 export function useProductListParams() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const search = (searchParams.get('search') ?? '')
-    .trim()
-    .slice(0, SEARCH_MAX_LENGTH);
+  const search = (searchParams.get('search') ?? '').trim().slice(0, SEARCH_MAX_LENGTH);
   const sortValue = searchParams.get('sort');
   const sort = isSortKey(sortValue) ? sortValue : DEFAULT_SORT;
   const page = parsePage(searchParams.get('page'));

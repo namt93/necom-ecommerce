@@ -16,10 +16,7 @@ type QueryableConnection = { query: (sql: string) => Promise<unknown> };
 
 type IdRow = { id: string | number };
 
-const insert = async (
-  sql: string,
-  replacements: Record<string, unknown>,
-): Promise<IdRow> => {
+const insert = async (sql: string, replacements: Record<string, unknown>): Promise<IdRow> => {
   const [row] = await sequelize.query<IdRow>(sql, {
     type: QueryTypes.SELECT,
     replacements,
@@ -33,26 +30,18 @@ export function setupCatalogSchema(): void {
   const hookName = `search-path-${schema}`;
 
   beforeAll(async () => {
-    sequelize.addHook(
-      'afterConnect',
-      hookName,
-      async (connection: unknown): Promise<void> => {
-        await (connection as QueryableConnection).query(
-          `SET search_path TO ${schema}`,
-        );
-      },
-    );
+    sequelize.addHook('afterConnect', hookName, async (connection: unknown): Promise<void> => {
+      await (connection as QueryableConnection).query(`SET search_path TO ${schema}`);
+    });
     await sequelize.query(`CREATE SCHEMA ${schema}`);
     for (const table of TABLES) {
-      await sequelize.query(
-        `CREATE TABLE ${schema}.${table} (LIKE public.${table} INCLUDING ALL)`,
-      );
+      await sequelize.query(`CREATE TABLE ${schema}.${table} (LIKE public.${table} INCLUDING ALL)`);
     }
   });
 
   beforeEach(async () => {
     await sequelize.query(
-      `TRUNCATE ${TABLES.map((table) => `${schema}.${table}`).join(', ')} RESTART IDENTITY CASCADE`,
+      `TRUNCATE ${TABLES.map((table) => `${schema}.${table}`).join(', ')} RESTART IDENTITY CASCADE`
     );
   });
 
@@ -65,12 +54,12 @@ export function setupCatalogSchema(): void {
 }
 
 export async function createCategory(
-  input: { name?: string; slug?: string } = {},
+  input: { name?: string; slug?: string } = {}
 ): Promise<string> {
   const slug = input.slug ?? `category-${randomUUID()}`;
   const row = await insert(
     'INSERT INTO categories (name, slug) VALUES (:name, :slug) RETURNING id',
-    { name: input.name ?? slug, slug },
+    { name: input.name ?? slug, slug }
   );
   return String(row.id);
 }
@@ -90,26 +79,23 @@ export async function createProduct(input: {
       name: input.name,
       isActive: input.isActive ?? true,
       createdAt: input.createdAt ?? null,
-    },
+    }
   );
   return String(row.id);
 }
 
-export async function createOptionValue(
-  typeName: string,
-  value: string,
-): Promise<number> {
+export async function createOptionValue(typeName: string, value: string): Promise<number> {
   const type = await insert(
     `INSERT INTO option_types (name) VALUES (:typeName)
     ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
     RETURNING id`,
-    { typeName },
+    { typeName }
   );
   const row = await insert(
     `INSERT INTO option_values (option_type_id, value) VALUES (:typeId, :value)
     ON CONFLICT (option_type_id, value) DO UPDATE SET value = EXCLUDED.value
     RETURNING id`,
-    { typeId: type.id, value },
+    { typeId: type.id, value }
   );
   return Number(row.id);
 }
@@ -131,14 +117,14 @@ export async function createVariant(input: {
       price: input.price,
       salePrice: input.salePrice ?? null,
       stock: input.stock ?? 5,
-    },
+    }
   );
   const variantId = String(row.id);
   for (const optionValueId of input.optionValueIds ?? []) {
     await sequelize.query(
       `INSERT INTO variant_option_values (product_variant_id, option_type_id, option_value_id)
       SELECT :variantId, option_type_id, id FROM option_values WHERE id = :optionValueId`,
-      { replacements: { variantId, optionValueId } },
+      { replacements: { variantId, optionValueId } }
     );
   }
   return variantId;
@@ -157,6 +143,6 @@ export async function createImage(input: {
         path: input.path,
         position: input.position ?? 0,
       },
-    },
+    }
   );
 }

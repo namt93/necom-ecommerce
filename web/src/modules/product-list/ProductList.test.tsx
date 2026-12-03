@@ -20,10 +20,7 @@ const makeProduct = (index: number): ProductListItem => ({
   inStock: true,
 });
 
-const makeResponse = (
-  total: number,
-  count = Math.min(total, 16),
-): ProductListResponse => ({
+const makeResponse = (total: number, count = Math.min(total, 16)): ProductListResponse => ({
   total,
   offset: 0,
   limit: 16,
@@ -58,9 +55,7 @@ describe('ProductList', () => {
     render(<ProductList />);
 
     expect(screen.getByText(COPY.products.error)).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole('button', { name: COPY.products.retry }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: COPY.products.retry }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
@@ -69,9 +64,7 @@ describe('ProductList', () => {
 
     render(<ProductList />);
 
-    expect(
-      screen.getByRole('textbox', { name: COPY.products.searchLabel }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: COPY.products.searchLabel })).toBeInTheDocument();
   });
 
   it('shows the empty catalog message', () => {
@@ -89,9 +82,7 @@ describe('ProductList', () => {
     render(<ProductList />, { route: '/?search=zzz' });
 
     expect(screen.getByText(COPY.products.emptySearch)).toBeInTheDocument();
-    expect(
-      screen.queryByText(COPY.products.emptyCatalog),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(COPY.products.emptyCatalog)).not.toBeInTheDocument();
   });
 
   it('shows the products and the pagination', async () => {
@@ -100,9 +91,7 @@ describe('ProductList', () => {
     render(<ProductList />);
 
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(16);
-    expect(
-      screen.getByRole('heading', { name: 'Sản phẩm 1' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sản phẩm 1' })).toBeInTheDocument();
     const pagination = screen.getByRole('navigation', {
       name: COPY.products.pagination,
     });
@@ -111,7 +100,7 @@ describe('ProductList', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Trang 2' }));
 
     expect(useQueryProducts).toHaveBeenLastCalledWith(
-      expect.objectContaining({ limit: 16, offset: 16 }),
+      expect.objectContaining({ limit: 16, offset: 16 })
     );
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
   });
@@ -128,19 +117,17 @@ describe('ProductList', () => {
     mockSuccess(makeResponse(30));
 
     render(<ProductList />, { route: '/?page=2' });
-    expect(useQueryProducts).toHaveBeenLastCalledWith(
-      expect.objectContaining({ offset: 16 }),
-    );
+    expect(useQueryProducts).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 16 }));
 
     await userEvent.type(
       screen.getByRole('textbox', { name: COPY.products.searchLabel }),
-      'oversize',
+      'oversize'
     );
 
     await waitFor(() =>
       expect(useQueryProducts).toHaveBeenLastCalledWith(
-        expect.objectContaining({ search: 'oversize', offset: 0 }),
-      ),
+        expect.objectContaining({ search: 'oversize', offset: 0 })
+      )
     );
   });
 
@@ -148,19 +135,15 @@ describe('ProductList', () => {
     mockSuccess(makeResponse(30));
 
     render(<ProductList />, { route: '/?search=oversize' });
-    expect(
-      screen.getByRole('textbox', { name: COPY.products.searchLabel }),
-    ).toHaveValue('oversize');
-
-    await userEvent.click(
-      screen.getByRole('button', { name: COPY.products.clearSearch }),
+    expect(screen.getByRole('textbox', { name: COPY.products.searchLabel })).toHaveValue(
+      'oversize'
     );
 
-    expect(
-      screen.getByRole('textbox', { name: COPY.products.searchLabel }),
-    ).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: COPY.products.clearSearch }));
+
+    expect(screen.getByRole('textbox', { name: COPY.products.searchLabel })).toHaveValue('');
     expect(useQueryProducts).toHaveBeenLastCalledWith(
-      expect.not.objectContaining({ search: expect.anything() }),
+      expect.not.objectContaining({ search: expect.anything() })
     );
   });
 
@@ -169,17 +152,15 @@ describe('ProductList', () => {
 
     render(<ProductList />);
 
-    await userEvent.click(
-      screen.getByRole('combobox', { name: COPY.products.sortLabel }),
-    );
+    await userEvent.click(screen.getByRole('combobox', { name: COPY.products.sortLabel }));
     await userEvent.click(
       screen.getByRole('option', {
         name: COPY.products.sortOptions['name-asc'],
-      }),
+      })
     );
 
     expect(useQueryProducts).toHaveBeenLastCalledWith(
-      expect.objectContaining({ orderBy: 'name', sort: 'asc', offset: 0 }),
+      expect.objectContaining({ orderBy: 'name', sort: 'asc', offset: 0 })
     );
   });
 });

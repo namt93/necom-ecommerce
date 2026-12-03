@@ -26,8 +26,6 @@ export class SeedFailure extends Error {
   static from(error: unknown): SeedFailure {
     const name = error instanceof Error ? error.name : 'UnknownError';
     const code = databaseCodeOf(error);
-    return new SeedFailure(
-      code ? `Seed failed: ${name} (code ${code})` : `Seed failed: ${name}`,
-    );
+    return new SeedFailure(code ? `Seed failed: ${name} (code ${code})` : `Seed failed: ${name}`);
   }
 }

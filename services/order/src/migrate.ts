@@ -13,8 +13,10 @@ const umzug = new Umzug<QueryInterface>({
   migrations: {
     glob: ['*.ts', { cwd: path.resolve(import.meta.dirname, '../migrations') }],
     resolve: ({ name, path: filePath, context }) => {
-      const load = async (): Promise<MigrationModule> =>
-        (await import(pathToFileURL(filePath ?? name).href)) as MigrationModule;
+      const load = async (): Promise<MigrationModule> => {
+        const migration: MigrationModule = await import(pathToFileURL(filePath ?? name).href);
+        return migration;
+      };
       return {
         name,
         up: async () => (await load()).up({ context }),

@@ -20,7 +20,7 @@ const MIGRATIONS_DIR = path.resolve(import.meta.dirname, '..');
 export async function runSQLMigrations(sequelize: Sequelize): Promise<void> {
   const [{ count }] = await sequelize.query<{ count: string }>(
     "SELECT count(*) AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_name <> 'SequelizeMeta'",
-    { type: QueryTypes.SELECT },
+    { type: QueryTypes.SELECT }
   );
 
   if (Number(count) > 0) {
@@ -37,10 +37,12 @@ export async function runSQLMigrations(sequelize: Sequelize): Promise<void> {
 
 export async function runMigrations(
   sequelize: Sequelize,
-  upOrDown: (umzug: Umzug) => Promise<unknown>,
+  upOrDown: (umzug: Umzug) => Promise<unknown>
 ): Promise<void> {
-  const load = async (filePath: string): Promise<MigrationModule> =>
-    (await import(pathToFileURL(filePath).href)) as MigrationModule;
+  const load = async (filePath: string): Promise<MigrationModule> => {
+    const migration: MigrationModule = await import(pathToFileURL(filePath).href);
+    return migration;
+  };
 
   const umzug = new Umzug({
     migrations: {
@@ -53,11 +55,11 @@ export async function runMigrations(
           name,
           up: async () =>
             sequelize.transaction(async (transaction) =>
-              (await load(filePath)).up({ sequelize, transaction }),
+              (await load(filePath)).up({ sequelize, transaction })
             ),
           down: async () =>
             sequelize.transaction(async (transaction) =>
-              (await load(filePath)).down({ sequelize, transaction }),
+              (await load(filePath)).down({ sequelize, transaction })
             ),
         };
       },

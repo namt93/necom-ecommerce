@@ -1,11 +1,5 @@
 type PaginationItemType =
-  | 'page'
-  | 'first'
-  | 'last'
-  | 'next'
-  | 'previous'
-  | 'start-ellipsis'
-  | 'end-ellipsis';
+  'page' | 'first' | 'last' | 'next' | 'previous' | 'start-ellipsis' | 'end-ellipsis';
 
 export const COPY = {
   brand: 'Necom',
@@ -36,11 +30,7 @@ export const COPY = {
     emptySearch: 'Không tìm thấy sản phẩm nào phù hợp với tìm kiếm của bạn.',
     pagination: 'Phân trang',
     discount: (percent: number) => `-${percent}%`,
-    paginationItem: (
-      type: PaginationItemType,
-      page: number | null,
-      selected: boolean,
-    ): string => {
+    paginationItem: (type: PaginationItemType, page: number | null, selected: boolean): string => {
       switch (type) {
         case 'page':
           return selected ? `Trang ${page}, trang hiện tại` : `Trang ${page}`;

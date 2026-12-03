@@ -8,16 +8,9 @@ export const apiUrls = {
   products: '/api/products',
 } as const;
 
-export async function get<T>(
-  url: string,
-  params?: object,
-  signal?: AbortSignal,
-): Promise<T> {
+export async function get<T>(url: string, params?: object, signal?: AbortSignal): Promise<T> {
   const response = await apiClient.get<T>(url, { params, signal });
   return response.data;
 }
 
-export type AppQueryOptions<T> = Omit<
-  UseQueryOptions<T, AxiosError>,
-  'queryKey'
->;
+export type AppQueryOptions<T> = Omit<UseQueryOptions<T, AxiosError>, 'queryKey'>;

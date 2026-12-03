@@ -7,8 +7,7 @@ import { PrivateRoute } from './PrivateRoute';
 vi.mock('@/services/auth/useAuth');
 
 function LoginStub() {
-  const state: { returnTo?: { pathname: string; search: string } } | null =
-    useLocation().state;
+  const state: { returnTo?: { pathname: string; search: string } } | null = useLocation().state;
   return (
     <p>
       login page, return to {state?.returnTo?.pathname}
@@ -30,7 +29,7 @@ const renderRoutes = (route: string) =>
       />
       <Route path="/login" element={<LoginStub />} />
     </Routes>,
-    { route },
+    { route }
   );
 
 beforeEach(() => {
@@ -43,9 +42,7 @@ describe('PrivateRoute', () => {
 
     renderRoutes('/account?tab=orders');
 
-    expect(
-      screen.getByText('login page, return to /account?tab=orders'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('login page, return to /account?tab=orders')).toBeInTheDocument();
     expect(screen.queryByText('account page')).not.toBeInTheDocument();
   });
 

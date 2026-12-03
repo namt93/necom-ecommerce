@@ -1,11 +1,4 @@
-import {
-  Column,
-  DataType,
-  HasMany,
-  Model,
-  PrimaryKey,
-  Table,
-} from 'sequelize-typescript';
+import { Column, DataType, HasMany, Model, PrimaryKey, Table } from 'sequelize-typescript';
 import { Product } from './product.model.js';
 
 @Table({ tableName: 'categories', underscored: true })

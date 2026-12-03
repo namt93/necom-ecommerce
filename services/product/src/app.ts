@@ -19,10 +19,7 @@ app.use('/api/products', productsRouter);
 const exposedClientErrorStatus = (err: unknown): number | undefined => {
   if (typeof err !== 'object' || err === null) return undefined;
   const { status, expose } = err as { status?: unknown; expose?: unknown };
-  return expose === true &&
-    typeof status === 'number' &&
-    status >= 400 &&
-    status < 500
+  return expose === true && typeof status === 'number' && status >= 400 && status < 500
     ? status
     : undefined;
 };

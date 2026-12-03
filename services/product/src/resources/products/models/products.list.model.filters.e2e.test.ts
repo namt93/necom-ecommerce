@@ -61,16 +61,11 @@ describe('findActiveProducts filters', () => {
 
   describe('price range', () => {
     it('matches on the cheapest variant of the product', async () => {
-      await addProduct('A cheap and dear', [
-        { price: 100000 },
-        { price: 500000 },
-      ]);
+      await addProduct('A cheap and dear', [{ price: 100000 }, { price: 500000 }]);
       await addProduct('B mid', [{ price: 300000 }]);
 
       expect((await find({ minPrice: 200000 })).names).toEqual(['B mid']);
-      expect((await find({ maxPrice: 150000 })).names).toEqual([
-        'A cheap and dear',
-      ]);
+      expect((await find({ maxPrice: 150000 })).names).toEqual(['A cheap and dear']);
     });
 
     it('includes both bounds', async () => {
@@ -98,9 +93,7 @@ describe('findActiveProducts filters', () => {
       ]);
 
       expect((await find({ maxPrice: 150000 })).names).toEqual([]);
-      expect((await find({ minPrice: 150000 })).names).toEqual([
-        'Partly sold out',
-      ]);
+      expect((await find({ minPrice: 150000 })).names).toEqual(['Partly sold out']);
     });
 
     it('keeps a product that is sold out entirely at its own price', async () => {
@@ -130,9 +123,7 @@ describe('findActiveProducts filters', () => {
       ]);
       await addProduct('Not on sale', [{ price: 100000 }]);
 
-      expect((await find({ onSale: true })).names).toEqual([
-        'Cheapest on sale',
-      ]);
+      expect((await find({ onSale: true })).names).toEqual(['Cheapest on sale']);
     });
 
     it('excludes a product whose only sale is on a dearer variant', async () => {
@@ -145,10 +136,7 @@ describe('findActiveProducts filters', () => {
     });
 
     it('lets the lower list price win a tie on effective price', async () => {
-      await addProduct('Tie', [
-        { price: 100000 },
-        { price: 150000, salePrice: 100000 },
-      ]);
+      await addProduct('Tie', [{ price: 100000 }, { price: 150000, salePrice: 100000 }]);
 
       expect((await find({ onSale: true })).names).toEqual([]);
     });
@@ -187,36 +175,23 @@ describe('findActiveProducts filters', () => {
       await addProduct('Has L', [{ price: 100000, options: [sizeL] }]);
       await addProduct('Has M', [{ price: 100000, options: [sizeM] }]);
 
-      expect((await find({ options: [sizeS, sizeL] })).names).toEqual([
-        'Has L',
-        'Has S',
-      ]);
+      expect((await find({ options: [sizeS, sizeL] })).names).toEqual(['Has L', 'Has S']);
     });
 
     it('requires every selected group on the same variant', async () => {
-      await addProduct('Same variant', [
-        { price: 100000, options: [sizeM, colourBlack] },
-      ]);
+      await addProduct('Same variant', [{ price: 100000, options: [sizeM, colourBlack] }]);
       await addProduct('Split across variants', [
         { price: 100000, options: [sizeM, colourWhite] },
         { price: 100000, options: [sizeL, colourBlack] },
       ]);
 
-      expect((await find({ options: [sizeM, colourBlack] })).names).toEqual([
-        'Same variant',
-      ]);
+      expect((await find({ options: [sizeM, colourBlack] })).names).toEqual(['Same variant']);
     });
 
     it('combines alternatives within a group with the other group', async () => {
-      await addProduct('M black', [
-        { price: 100000, options: [sizeM, colourBlack] },
-      ]);
-      await addProduct('L white', [
-        { price: 100000, options: [sizeL, colourWhite] },
-      ]);
-      await addProduct('S black', [
-        { price: 100000, options: [sizeS, colourBlack] },
-      ]);
+      await addProduct('M black', [{ price: 100000, options: [sizeM, colourBlack] }]);
+      await addProduct('L white', [{ price: 100000, options: [sizeL, colourWhite] }]);
+      await addProduct('S black', [{ price: 100000, options: [sizeS, colourBlack] }]);
 
       const result = await find({
         options: [sizeM, sizeL, colourBlack],
@@ -235,9 +210,7 @@ describe('findActiveProducts filters', () => {
     });
 
     it('hides a product that is sold out entirely', async () => {
-      await addProduct('Sold out', [
-        { price: 100000, stock: 0, options: [sizeM] },
-      ]);
+      await addProduct('Sold out', [{ price: 100000, stock: 0, options: [sizeM] }]);
 
       expect((await find({})).names).toEqual(['Sold out']);
       expect((await find({ options: [sizeM] })).names).toEqual([]);
@@ -257,15 +230,11 @@ describe('findActiveProducts filters', () => {
       ]);
 
       expect((await find({ minPrice: 400000 })).names).toEqual([]);
-      expect(
-        (await find({ minPrice: 400000, options: [sizeM] })).names,
-      ).toEqual(['S cheap, M dear']);
-      expect(
-        (await find({ minPrice: 400000, options: [sizeS] })).names,
-      ).toEqual([]);
-      expect(
-        (await find({ minPrice: 400000, options: [sizeS, sizeM] })).names,
-      ).toEqual([]);
+      expect((await find({ minPrice: 400000, options: [sizeM] })).names).toEqual([
+        'S cheap, M dear',
+      ]);
+      expect((await find({ minPrice: 400000, options: [sizeS] })).names).toEqual([]);
+      expect((await find({ minPrice: 400000, options: [sizeS, sizeM] })).names).toEqual([]);
     });
 
     it('ignores a cheaper variant that is sold out when pricing a size', async () => {
@@ -274,12 +243,10 @@ describe('findActiveProducts filters', () => {
         { price: 300000, stock: 5, options: [sizeM] },
       ]);
 
-      expect(
-        (await find({ maxPrice: 200000, options: [sizeM] })).names,
-      ).toEqual([]);
-      expect(
-        (await find({ minPrice: 200000, options: [sizeM] })).names,
-      ).toEqual(['M cheap sold out']);
+      expect((await find({ maxPrice: 200000, options: [sizeM] })).names).toEqual([]);
+      expect((await find({ minPrice: 200000, options: [sizeM] })).names).toEqual([
+        'M cheap sold out',
+      ]);
     });
 
     it('applies onSale to the variants that match', async () => {
@@ -292,9 +259,7 @@ describe('findActiveProducts filters', () => {
       expect((await find({ onSale: true, options: [sizeM] })).names).toEqual([
         'S plain, M on sale',
       ]);
-      expect((await find({ onSale: true, options: [sizeS] })).names).toEqual(
-        [],
-      );
+      expect((await find({ onSale: true, options: [sizeS] })).names).toEqual([]);
     });
 
     it('counts only the matching products in the total', async () => {
@@ -318,9 +283,7 @@ describe('findActiveProducts filters', () => {
 
       const [row] = (await find({})).rows;
 
-      expect(row?.variants).toEqual([
-        { price: 200000, salePrice: null, stock: 5 },
-      ]);
+      expect(row?.variants).toEqual([{ price: 200000, salePrice: null, stock: 5 }]);
     });
 
     it('are all variants when the product is sold out entirely', async () => {
@@ -331,9 +294,7 @@ describe('findActiveProducts filters', () => {
 
       const [row] = (await find({})).rows;
 
-      expect(row?.variants.map((variant) => variant.price).sort()).toEqual([
-        100000, 120000,
-      ]);
+      expect(row?.variants.map((variant) => variant.price).sort()).toEqual([100000, 120000]);
     });
 
     it('are only the in-stock variants that match the options', async () => {
@@ -345,9 +306,7 @@ describe('findActiveProducts filters', () => {
 
       const [row] = (await find({ options: [sizeM] })).rows;
 
-      expect(row?.variants).toEqual([
-        { price: 200000, salePrice: null, stock: 4 },
-      ]);
+      expect(row?.variants).toEqual([{ price: 200000, salePrice: null, stock: 4 }]);
     });
 
     it('are empty for a product without variants', async () => {

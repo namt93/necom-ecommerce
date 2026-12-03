@@ -123,8 +123,9 @@ db/
   - camelCase for variables and functions
   - UPPER_SNAKE_CASE for constants
   - kebab-case for directories
-- Formatting: Prettier with single quotes (`.prettierrc`).
-- Linting: ESLint flat config with typescript-eslint. The root config is `eslint.config.mjs`; `web/` has its own `eslint.config.js`.
+- Formatting: Prettier (`.prettierrc`: print width 100, single quotes, `es5` trailing commas). `.prettierignore` skips `.agents/`, `web/public/`, build output and the lockfile.
+- Linting: ESLint flat config with typescript-eslint, type-aware. The root config `eslint.config.mjs` covers the services; `web/` has its own `eslint.config.js`. Both build on the shared plugins and rules in `eslint.shared.mjs` (`no-console`, `no-floating-promises`, `no-unsafe-type-assertion`, `no-non-null-assertion`, `no-magic-numbers` as a warning, import and export hygiene, `eslint-comments/require-description`). `eslint-config-prettier` comes last, so ESLint never fights Prettier.
+- Pre-commit hook: husky runs lint-staged (`package.json`). It lints the staged `.ts` and `.tsx` files in `services/*/{src,db}` and `web/src` with `--max-warnings 0`, then runs `prettier --write` on every staged file. `npm install` installs the hook through the `prepare` script.
 - Web app (`web/`, React 18 + TypeScript + Vite + Material UI 5 + TanStack Query 5 + React Router 7 in library mode):
   - Call only `/api/...` paths, never a service port directly.
   - Imports use `@/` across folders and `./` only within one folder, never `../`. Import from `react-router`, never `react-router-dom`.
@@ -164,7 +165,7 @@ db/
     2. `renderRoute` wraps a route in `PrivateRoute` when `loginRequired` is true. `PrivateRoute` redirects to `ROUTE_NAMES.login` with `state.returnTo`. No route uses it yet.
     3. `ROUTE_NAMES.login` is `/login`. There is no login page yet. The header's account icon links to it, and the cart icon links to `ROUTE_NAMES.cart` (`/cart`). Both land on the not-found page until those pages exist.
     4. `services/request.ts` exports the axios instance, so a request interceptor can attach a token.
-    When login arrives: `useAuth` wraps the Auth0 SPA SDK, a login page is added to `ROUTES`, and the request interceptor attaches the access token. Nothing else changes. For token storage, see "Authentication and authorization (planned)".
+       When login arrives: `useAuth` wraps the Auth0 SPA SDK, a login page is added to `ROUTES`, and the request interceptor attaches the access token. Nothing else changes. For token storage, see "Authentication and authorization (planned)".
 
 ## Commands
 
@@ -181,10 +182,12 @@ Only these work today. Don't invent others.
 - `npm run test -w web`: run the web tests once (Vitest).
 - `npm run test:unit -w services/product`: run the product service's unit tests (Jest, no database needed).
 - `npm run test:e2e -w services/product`: run its e2e tests (supertest against the real app and local PostgreSQL). Start PostgreSQL and run `db:migrate` first. Each test file builds its own throwaway schema and drops it afterwards, so the dev data is never touched.
-- `npm run build`, `npm run type-check`, `npm run lint`: run across all workspaces.
+- `npm run build`, `npm run type-check`, `npm run lint`: run across all workspaces. `npm run lint:fix` applies ESLint fixes.
+- `npm run format`: Prettier writes the whole repo. `npm run format:check` only checks.
 - `npm i <pkg> -w services/<name>`: install a dependency into one workspace.
 
 Notes:
+
 - `npm run type-check` skips `web/`, which has no `type-check` script. `npm run build` type-checks `web/` through `tsc -b`.
 - Don't use the root `npm test`. The placeholder packages' default `test` scripts make it fail. Only `web/` and `services/product` have a test runner; use the commands above.
 
@@ -210,7 +213,7 @@ Notes:
 
 - Before changes that touch 3+ files, change a schema, or change an API contract, propose a short plan and wait for approval.
 - Just do small fixes.
-- Before saying a task is done, run `npm run type-check` and `npm run lint`. For `web/` changes, also run `npm run build`. Report the results honestly, including failures.
+- Before saying a task is done, run `npm run type-check`, `npm run lint` and `npm run format:check`. For `web/` changes, also run `npm run build`. Report the results honestly, including failures.
 - Git:
   - Use conventional commits: `feat(order): ...`, `fix(product): ...`, `chore: ...`.
   - Work on feature branches named like `feat/<short-name>`.

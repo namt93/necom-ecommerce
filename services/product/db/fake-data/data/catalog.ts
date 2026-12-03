@@ -57,8 +57,7 @@ export const CATEGORIES: CatalogCategory[] = [
     productNamePrefix: 'Áo thun nam',
     basePrice: 199000,
     priceStep: 20000,
-    descriptionTemplate:
-      'Áo thun nam {suffix} chất liệu mềm, thoáng mát, dễ phối đồ.',
+    descriptionTemplate: 'Áo thun nam {suffix} chất liệu mềm, thoáng mát, dễ phối đồ.',
     styles: [
       { label: 'basic', slug: 'basic', code: 'BASIC' },
       { label: 'oversize', slug: 'oversize', code: 'OVERSIZE' },
@@ -86,8 +85,7 @@ export const CATEGORIES: CatalogCategory[] = [
     productNamePrefix: 'Áo khoác nam',
     basePrice: 399000,
     priceStep: 40000,
-    descriptionTemplate:
-      'Áo khoác nam {suffix} nhẹ, bền, phù hợp vận động hằng ngày.',
+    descriptionTemplate: 'Áo khoác nam {suffix} nhẹ, bền, phù hợp vận động hằng ngày.',
     styles: [
       { label: 'windbreaker', slug: 'windbreaker', code: 'WINDBREAKER' },
       { label: 'hoodie', slug: 'hoodie', code: 'HOODIE' },
@@ -115,8 +113,7 @@ export const CATEGORIES: CatalogCategory[] = [
     productNamePrefix: 'Áo sơ mi nam',
     basePrice: 299000,
     priceStep: 30000,
-    descriptionTemplate:
-      'Áo sơ mi nam {suffix} form gọn, lịch sự, phù hợp đi làm.',
+    descriptionTemplate: 'Áo sơ mi nam {suffix} form gọn, lịch sự, phù hợp đi làm.',
     styles: [
       { label: 'oxford', slug: 'oxford', code: 'OXFORD' },
       { label: 'flannel', slug: 'flannel', code: 'FLANNEL' },

@@ -6,10 +6,7 @@ import {
 } from '../schemas/products.search.schema.js';
 import { sendInvalidInput } from './invalid-input.js';
 
-export async function searchProductsHandler(
-  req: Request,
-  res: Response,
-): Promise<void> {
+export async function searchProductsHandler(req: Request, res: Response): Promise<void> {
   const query = productsSearchQuerySchema.safeParse(req.query);
 
   if (!query.success) {

@@ -12,10 +12,7 @@ interface Options extends Omit<RenderOptions, 'wrapper'> {
   route?: string;
 }
 
-export function render(
-  ui: ReactElement,
-  { route = '/', ...options }: Options = {},
-) {
+export function render(ui: ReactElement, { route = '/', ...options }: Options = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });

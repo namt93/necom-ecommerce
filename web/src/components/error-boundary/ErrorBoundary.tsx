@@ -27,9 +27,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <Typography variant="h5" component="h1">
             {COPY.errorBoundary.title}
           </Typography>
-          <Typography color="text.secondary">
-            {COPY.errorBoundary.message}
-          </Typography>
+          <Typography color="text.secondary">{COPY.errorBoundary.message}</Typography>
           <Button variant="contained" onClick={() => window.location.reload()}>
             {COPY.errorBoundary.reload}
           </Button>

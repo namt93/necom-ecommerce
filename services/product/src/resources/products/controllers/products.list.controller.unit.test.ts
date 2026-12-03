@@ -15,10 +15,7 @@ describe('listProductsHandler', () => {
   };
 
   const run = (query: unknown) =>
-    listProductsHandler(
-      { query } as unknown as Request,
-      mockResponse as unknown as Response,
-    );
+    listProductsHandler({ query } as unknown as Request, mockResponse as unknown as Response);
 
   beforeEach(() => {
     jest.clearAllMocks();

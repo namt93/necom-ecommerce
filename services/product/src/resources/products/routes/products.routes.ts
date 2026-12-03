@@ -1,8 +1,5 @@
 import { Router } from 'express';
-import {
-  listProductsHandler,
-  searchProductsHandler,
-} from '../controllers/index.js';
+import { listProductsHandler, searchProductsHandler } from '../controllers/index.js';
 
 export const productsRouter = Router();
 

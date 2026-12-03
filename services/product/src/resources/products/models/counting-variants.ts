@@ -17,10 +17,5 @@ const inStockOrProductSoldOut = (variant: string): string =>
     WHERE in_stock.product_id = ${variant}.product_id AND in_stock.stock > 0
   ))`;
 
-export const countingVariant = (
-  variant: string,
-  hasOptions: boolean,
-): string =>
-  hasOptions
-    ? matchesSelectedOptions(variant)
-    : inStockOrProductSoldOut(variant);
+export const countingVariant = (variant: string, hasOptions: boolean): string =>
+  hasOptions ? matchesSelectedOptions(variant) : inStockOrProductSoldOut(variant);

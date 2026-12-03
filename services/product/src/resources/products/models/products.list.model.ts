@@ -1,15 +1,7 @@
 import { Op, QueryTypes, literal, where } from 'sequelize';
 import { sequelize } from '../../../db.js';
-import {
-  Category,
-  Product,
-  ProductImage,
-  ProductVariant,
-} from '../../../models/index.js';
-import {
-  countingVariant,
-  matchesSelectedOptions,
-} from './counting-variants.js';
+import { Category, Product, ProductImage, ProductVariant } from '../../../models/index.js';
+import { countingVariant, matchesSelectedOptions } from './counting-variants.js';
 
 export type ProductListFilters = {
   limit: number;
@@ -37,7 +29,7 @@ const escapeLike = (term: string): string => term.replace(/[\\%_]/g, '\\$&');
 const minEffectivePrice = (hasOptions: boolean) =>
   literal(
     `(SELECT MIN(COALESCE(pv.sale_price, pv.price)) FROM product_variants pv
-    WHERE pv.product_id = "Product"."id" AND ${countingVariant('pv', hasOptions)})`,
+    WHERE pv.product_id = "Product"."id" AND ${countingVariant('pv', hasOptions)})`
   );
 
 const cheapestVariantOnSale = (hasOptions: boolean) =>
@@ -57,41 +49,29 @@ const cheapestVariantOnSale = (hasOptions: boolean) =>
         )
       )
     )
-  )`,
+  )`
   );
 
 const HAS_MATCHING_VARIANT = literal(
   `EXISTS (
     SELECT 1 FROM product_variants pv
     WHERE pv.product_id = "Product"."id" AND ${matchesSelectedOptions('pv')}
-  )`,
+  )`
 );
 
-export async function findKnownOptionValueIds(
-  optionValueIds: number[],
-): Promise<number[]> {
+export async function findKnownOptionValueIds(optionValueIds: number[]): Promise<number[]> {
   const rows = await sequelize.query<{ id: number }>(
     'SELECT id FROM option_values WHERE id IN (:optionValueIds) ORDER BY id',
-    { type: QueryTypes.SELECT, replacements: { optionValueIds } },
+    { type: QueryTypes.SELECT, replacements: { optionValueIds } }
   );
   return rows.map((row) => row.id);
 }
 
 export async function findActiveProducts(
-  filters: ProductListFilters,
+  filters: ProductListFilters
 ): Promise<{ total: number; rows: ProductListRow[] }> {
-  const {
-    limit,
-    offset,
-    categoryId,
-    search,
-    minPrice,
-    maxPrice,
-    options,
-    onSale,
-    orderBy,
-    sort,
-  } = filters;
+  const { limit, offset, categoryId, search, minPrice, maxPrice, options, onSale, orderBy, sort } =
+    filters;
   const direction = sort === 'asc' ? 'ASC' : 'DESC';
   const optionValueIds = options ?? [];
   const hasOptions = optionValueIds.length > 0;

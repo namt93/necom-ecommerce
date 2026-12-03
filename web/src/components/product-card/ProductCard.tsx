@@ -71,17 +71,10 @@ export function ProductCard({ product }: Props) {
             <ImageNotSupportedOutlinedIcon fontSize="large" />
           </Placeholder>
         )}
-        {!product.inStock && (
-          <StockChip size="small" label={COPY.products.outOfStock} />
-        )}
+        {!product.inStock && <StockChip size="small" label={COPY.products.outOfStock} />}
       </ImageFrame>
       <CardContent>
-        <Typography
-          variant="subtitle1"
-          component="h2"
-          gutterBottom
-          sx={nameClamp}
-        >
+        <Typography variant="subtitle1" component="h2" gutterBottom sx={nameClamp}>
           {product.name}
         </Typography>
         <Typography variant="caption" color="text.secondary" component="p">
