@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import { formatPrice } from './formatPrice';
 
 const normalise = (value: string) => value.replace(/\s/g, ' ');

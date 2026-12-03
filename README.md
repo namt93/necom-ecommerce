@@ -84,7 +84,7 @@ Stripe → Order service
 | Runtime         | Node.js 22                                             | ✅ In use  |
 | Monorepo        | npm workspaces (`packages/*`, `services/*`, `web`)     | ✅ In use  |
 | Backend         | Express 5 + TypeScript (ESM, strict), `tsx watch` in dev | ✅ In use |
-| Frontend        | React 18 + TypeScript + Vite, Material UI 5, TanStack Query, React Router 7, Vitest | ✅ In use  |
+| Frontend        | React 18 + TypeScript + Vite, Material UI 5, TanStack Query, React Router 7, Jest | ✅ In use  |
 | Linting / format | ESLint (flat config, typescript-eslint) + Prettier    | ✅ In use  |
 | Gateway         | NGINX                                                  | 📝 Planned |
 | Authentication  | Auth0                                                  | 📝 Planned |
@@ -218,7 +218,7 @@ The seed lives in `services/product/db/seed.ts` and `services/product/db/fake-da
 ```bash
 cp web/.env.example web/.env      # optional: VITE_ASSET_BASE is the base URL for product images (empty by default)
 npm run dev -w web                # http://localhost:5173
-npm run test -w web               # Vitest + React Testing Library
+npm run test -w web               # Jest + React Testing Library + msw
 ```
 
 The home page is the product list: search, sort and pagination, with the state in the URL (`?search=`, `?sort=newest|name-asc|name-desc`, `?page=`). Visitors don't log in. The dev server proxies `/api/products` to the product service on port 3012, so start it too (`npm run dev -w services/product`). Login is planned; the code has the seams for it but no login feature yet. `web/src` is organised as described in `AGENTS.md`.

@@ -1,17 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@/test/test-utils';
 import { COPY } from '@/constants/copy';
 import { useQueryProducts } from '@/services/api/products';
 import { RenderRoutes } from './handle';
 import { ROUTES } from './routes';
 
-vi.mock('@/services/api/products');
+jest.mock('@/services/api/products');
 
 type ProductsQuery = ReturnType<typeof useQueryProducts>;
 
 beforeEach(() => {
-  vi.resetAllMocks();
-  vi.mocked(useQueryProducts).mockReturnValue({
+  jest.resetAllMocks();
+  jest.mocked(useQueryProducts).mockReturnValue({
     data: undefined,
     isPending: true,
     isError: false,

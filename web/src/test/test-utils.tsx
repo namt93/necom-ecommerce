@@ -1,26 +1,26 @@
 import type { ReactElement, ReactNode } from 'react';
 import { ThemeProvider } from '@mui/material';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render as rtlRender } from '@testing-library/react';
-import type { RenderOptions } from '@testing-library/react';
+import {
+  render as rtlRender,
+  renderHook as rtlRenderHook,
+} from '@testing-library/react';
+import type { RenderHookOptions, RenderOptions } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { theme } from '@/theme/theme';
 
 export * from '@testing-library/react';
 
-interface Options extends Omit<RenderOptions, 'wrapper'> {
+interface WrapperOptions {
   route?: string;
 }
 
-export function render(
-  ui: ReactElement,
-  { route = '/', ...options }: Options = {},
-) {
+function createWrapper(route: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
 
-  function Wrapper({ children }: { children: ReactNode }) {
+  return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
         <ThemeProvider theme={theme}>
@@ -28,7 +28,25 @@ export function render(
         </ThemeProvider>
       </QueryClientProvider>
     );
-  }
+  };
+}
 
-  return rtlRender(ui, { wrapper: Wrapper, ...options });
+export function render(
+  ui: ReactElement,
+  {
+    route = '/',
+    ...options
+  }: WrapperOptions & Omit<RenderOptions, 'wrapper'> = {},
+) {
+  return rtlRender(ui, { wrapper: createWrapper(route), ...options });
+}
+
+export function renderHook<Result, Props>(
+  callback: (props: Props) => Result,
+  {
+    route = '/',
+    ...options
+  }: WrapperOptions & Omit<RenderHookOptions<Props>, 'wrapper'> = {},
+) {
+  return rtlRenderHook(callback, { wrapper: createWrapper(route), ...options });
 }
