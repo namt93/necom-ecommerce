@@ -23,7 +23,7 @@ Use the same target `/code-review` reviewed. Ignore a leading level and any flag
 | Target | What to review |
 |---|---|
 | none | The current branch against `main`: `git diff main...HEAD`, plus uncommitted changes (`git diff HEAD`) and untracked files (`git status --short`) |
-| PR number | `gh pr diff <n>`, and `gh pr view <n>` for the description. If `gh` fails, check `gh auth status`; the account must be `namt93` (see `ecommerce-commit`) |
+| PR number | `gh pr diff <n>`, and `gh pr view <n>` for the description. If `gh` fails, check `gh auth status`; the account must be `namt93` (see `necom-commit`) |
 | branch | `git diff main...<branch>` |
 | path | Changes to that path: `git diff main -- <path>`. If it has none, review the files as they stand |
 
@@ -63,7 +63,7 @@ Then check the change against `AGENTS.md` (core principles, security, architectu
 
 | Change touches | Skill |
 |---|---|
-| auth, validation, logging, errors, secrets, Stripe, rendering API data | `ecommerce-security-review` |
+| auth, validation, logging, errors, secrets, Stripe, rendering API data | `necom-security-review` |
 | baseline SQL or a migration | `postgres-schema-migrations` |
 | Sequelize queries, models, transactions | `postgres-sequelize-optimization` |
 | anything in `web/` | `react-vite-patterns` |

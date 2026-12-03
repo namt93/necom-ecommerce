@@ -1,5 +1,5 @@
 ---
-name: ecommerce-commit
+name: necom-commit
 description: Git commit and pull request workflow for this repo, using conventional commits with a service scope (`feat(product): ...`). Use when committing, creating branches, pushing, opening pull requests with `gh`, or recovering from committing on the wrong branch.
 ---
 

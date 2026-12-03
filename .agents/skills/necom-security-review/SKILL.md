@@ -1,5 +1,5 @@
 ---
-name: ecommerce-security-review
+name: necom-security-review
 description: Security review checklist for this e-commerce app, based on the OWASP Top 10. Use when reviewing changes or implementing auth, login and registration; authorization on user-owned data (cart, orders, addresses); checkout and Stripe payments or webhooks; request validation, error handling, logging and secrets; or frontend code that renders user or API data.
 ---
 
