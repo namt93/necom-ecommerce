@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import {
-  getProductFiltersHandler,
   listProductsHandler,
+  searchProductsHandler,
 } from '../controllers/index.js';
 
 export const productsRouter = Router();
 
 productsRouter.get('/', listProductsHandler);
-productsRouter.get('/filters', getProductFiltersHandler);
+productsRouter.post('/search', searchProductsHandler);
