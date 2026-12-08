@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useProductListParams } from './useProductListParams';
 

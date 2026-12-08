@@ -1,4 +1,3 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { render, screen, waitFor, within } from '@/test/test-utils';
 import { COPY } from '@/constants/copy';
@@ -6,7 +5,7 @@ import { useQueryProducts } from '@/services/api/products';
 import type { ProductListItem, ProductListResponse } from '@/types/product';
 import { ProductList } from './ProductList';
 
-vi.mock('@/services/api/products');
+jest.mock('@/services/api/products');
 
 type ProductsQuery = ReturnType<typeof useQueryProducts>;
 
@@ -28,14 +27,14 @@ const makeResponse = (total: number, count = Math.min(total, 16)): ProductListRe
 });
 
 const mockQuery = (result: Partial<ProductsQuery>) =>
-  vi.mocked(useQueryProducts).mockReturnValue(result as ProductsQuery);
+  jest.mocked(useQueryProducts).mockReturnValue(result as ProductsQuery);
 
 const mockSuccess = (data: ProductListResponse) =>
   mockQuery({ data, isPending: false, isError: false });
 
 beforeEach(() => {
-  vi.resetAllMocks();
-  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  jest.resetAllMocks();
+  jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
 });
 
 describe('ProductList', () => {
@@ -49,7 +48,7 @@ describe('ProductList', () => {
   });
 
   it('shows an error and retries on click', async () => {
-    const refetch = vi.fn();
+    const refetch = jest.fn();
     mockQuery({ data: undefined, isPending: false, isError: true, refetch });
 
     render(<ProductList />);

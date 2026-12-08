@@ -100,7 +100,7 @@ db/
 ```
 
 - Group code by resource, then by layer, inside `resources/`.
-- Product service tests use Jest with ts-jest and supertest (the web app keeps Vitest). Jest globals (`describe`, `it`, `expect`, `jest`) need no import. `*.unit.test.ts` sit next to the code they test, `*.e2e.test.ts` sit in `models/` and `routes/`. `src/test/catalog.ts` holds the e2e fixtures. Tests are excluded from the build (`tsconfig.build.json`).
+- Product service tests use Jest with ts-jest and supertest (the web app uses Jest too, see the web app section). Jest globals (`describe`, `it`, `expect`, `jest`) need no import. `*.unit.test.ts` sit next to the code they test, `*.e2e.test.ts` sit in `models/` and `routes/`. `src/test/catalog.ts` holds the e2e fixtures. Tests are excluded from the build (`tsconfig.build.json`).
 - Add `src/clients/` only when a service first calls another service (Order will call Product).
 
 ## Database migrations
@@ -151,7 +151,7 @@ db/
     types/                  hand-written API types, matching the services
     utils/                  pure helpers (formatPrice)
     assets/img/             images that components import (necom-logo.svg). Files that need a fixed URL, like favicon.svg, stay in web/public/
-    test/                   setup.ts, test-utils.tsx
+    test/                   env.ts (TextEncoder polyfill), setup.ts (jest-dom, msw server lifecycle), server.ts (msw server), test-utils.tsx (render, renderHook), price.ts (price matchers), file-mock.ts (stub for .svg imports)
     ```
 
   - What goes where:
@@ -159,7 +159,8 @@ db/
     - Data hooks live in `services/api/<resource>/index.ts`, not next to components.
     - A route is `{ path, key, loginRequired?, component?, routes? }` in `routes-config/routes.tsx`. A route without `component` renders `<Outlet />`.
     - Use Material UI directly. No custom design-system package or wrapper library.
-    - Tests sit next to the code (`*.test.ts(x)`), import `describe`, `it`, `expect`, `vi` from `vitest`, and render through `@/test/test-utils`. Mock your own hooks (`vi.mock('@/services/api/products')`), never TanStack Query.
+    - Tests use Jest 30 with ts-jest (Babel `babel-preset-vite` turns `import.meta.env` into `process.env`), `jest-environment-jsdom`, React Testing Library, user-event, jest-dom and msw 1. The config is `web/jest.config.cjs`. Tests sit next to the code (`*.test.ts(x)`), use the Jest globals (`describe`, `it`, `expect`, `jest`) without importing them, and render through `@/test/test-utils`. Test files are type-checked by `tsconfig.test.json` and excluded from `tsconfig.app.json`.
+    - Component tests mock your own hooks (`jest.mock('@/services/api/products')`), never TanStack Query. Data hooks in `services/api/` are tested with the real TanStack Query and an msw handler (`server.use(rest.get(...))` from `@/test/server`). Unhandled requests fail the test.
   - Login (planned): not built yet. There are four seams, so login changes only their insides:
     1. `useAuth()` in `services/auth/useAuth.ts` returns `{ isAuthenticated, user }` and is anonymous-only today. Callers depend on this hook only.
     2. `renderRoute` wraps a route in `PrivateRoute` when `loginRequired` is true. `PrivateRoute` redirects to `ROUTE_NAMES.login` with `state.returnTo`. No route uses it yet.
@@ -179,7 +180,7 @@ Only these work today. Don't invent others.
 - `npm run db:migrate:undo -w services/<name>`: revert the last migration.
 - `npm run db:seed -w services/product`: seed development data into the product database. Run `db:migrate` first. It is safe to re-run, because it only adds what's missing, and it refuses to run when `NODE_ENV=production`.
 - `npm run dev -w web` (serves http://localhost:5173).
-- `npm run test -w web`: run the web tests once (Vitest).
+- `npm run test -w web`: run the web tests once (Jest).
 - `npm run test:unit -w services/product`: run the product service's unit tests (Jest, no database needed).
 - `npm run test:e2e -w services/product`: run its e2e tests (supertest against the real app and local PostgreSQL). Start PostgreSQL and run `db:migrate` first. Each test file builds its own throwaway schema and drops it afterwards, so the dev data is never touched.
 - `npm run build`, `npm run type-check`, `npm run lint`: run across all workspaces. `npm run lint:fix` applies ESLint fixes.
