@@ -192,6 +192,16 @@ Notes:
 - `npm run type-check` skips `web/`, which has no `type-check` script. `npm run build` type-checks `web/` through `tsc -b`.
 - Don't use the root `npm test`. The placeholder packages' default `test` scripts make it fail. Only `web/` and `services/product` have a test runner; use the commands above.
 
+## CI
+
+GitHub Actions in `.github/workflows/`. File names start with a category (`check.`, `test.`) and workflow names with its emoji (👀, 🧪).
+
+- `check.code.yml` (👀 Check): on every pull request, whatever its base branch, and on push to `main`. Runs `npm ci`, `npm run type-check`, `npm run lint` with `--max-warnings 0` (matching the pre-commit hook), `npm run format:check` and `npm run build`.
+- `test.web.yml` (🧪 Web tests): `npm run test -w web`, only when `web/**`, the root `package.json`, `package-lock.json`, `.nvmrc` or the workflow itself changes.
+- `test.product.yml` (🧪 Product service tests): unit tests, then e2e against PostgreSQL started with `docker compose up -d --wait` from the `.env.example` files, only when `services/product/**`, the root package files, `.nvmrc`, `tsconfig.base.json`, `docker-compose.yml`, `docker/postgres/**`, `.env.example` or the workflow itself changes. Add `packages/<name>/**` to its paths when the product service starts importing that package.
+- Keep it free: `ubuntu-latest` runners only (never larger or macOS runners), `timeout-minutes` on every job, `concurrency` with `cancel-in-progress`, `permissions: contents: read`, no paid services or API keys.
+- The test workflows use `paths:` filters. Before making one a required status check, move the filter into the job (a skipped job counts as passed, a workflow that never starts leaves the PR waiting).
+
 ## Current status
 
 - Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search) and `POST /products/search` (the same, plus price range, on sale and size or colour options, all sent in the JSON body), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, sub, role, display name, avatar URL); `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with the login seams in place but no login. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
@@ -208,7 +218,7 @@ Notes:
   4. Order service: cart, then checkout, then Stripe
   5. NGINX gateway
 - Later: feature flags, and Terraform under `infra/terraform/`.
-- There's no CI. Only `web/` and `services/product` have a test runner (user and order don't). Don't reference a CI or a runner elsewhere as if it exists.
+- Only `web/` and `services/product` have a test runner (user and order don't). Don't reference a runner elsewhere as if it exists. CI is described in "CI".
 
 ## Working style
 

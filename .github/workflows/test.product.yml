@@ -1,0 +1,56 @@
+name: 🧪 Product service tests
+
+on:
+  pull_request:
+    paths: &paths
+      - 'services/product/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.nvmrc'
+      - 'tsconfig.base.json'
+      - 'docker-compose.yml'
+      - 'docker/postgres/**'
+      - '.env.example'
+      - '.github/workflows/test.product.yml'
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit and e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run test:unit -w services/product
+
+      - name: Create env files from the examples
+        run: |
+          cp .env.example .env
+          cp services/product/.env.example services/product/.env
+
+      - run: docker compose up -d --wait
+
+      - run: npm run db:migrate -w services/product
+
+      - run: npm run test:e2e -w services/product
+
+      - if: ${{ always() }}
+        run: docker compose down -v
