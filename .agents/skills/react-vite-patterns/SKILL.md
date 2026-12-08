@@ -1,6 +1,6 @@
 ---
 name: react-vite-patterns
-description: React 18 + Vite + TypeScript patterns for the storefront in `web/`. Use when creating routes, modules, components, data hooks or forms, styling with Material UI, or writing component tests. Covers the `web/src` folder layout, Material UI v5 `styled()`, TanStack Query v5 hooks (`useQuery<Resource>` in `services/api/<resource>`), React Router 7 library mode (the `ROUTES` table, `PrivateRoute`, `useAuth`), copy constants, the `@/` import alias, and Vitest + React Testing Library, plus ecommerce patterns for money, cart, checkout polling and feature flags. Formik + Yup are installed but not used yet.
+description: React 18 + Vite + TypeScript patterns for the storefront in `web/`. Use when creating routes, modules, components, data hooks or forms, styling with Material UI, or writing component tests. Covers the `web/src` folder layout, Material UI v5 `styled()`, TanStack Query v5 hooks (`useQuery<Resource>` in `services/api/<resource>`), React Router 7 library mode (the `ROUTES` table, `PrivateRoute`, `useAuth`), copy constants, the `@/` import alias, and Jest + React Testing Library + msw, plus ecommerce patterns for money, cart, checkout polling and feature flags. Formik + Yup are installed but not used yet.
 ---
 
 # React + Vite patterns for `web/`
@@ -12,7 +12,7 @@ description: React 18 + Vite + TypeScript patterns for the storefront in `web/`.
 
 ## 1. Setup the conventions assume
 
-Installed with exact versions: React 18.3.1, Vite 8, TypeScript 6, `@mui/material` and `@mui/icons-material` 5.16.7, emotion, `@tanstack/react-query` 5.51.23 (+ devtools), `react-router` 7.13.0, `axios`, Vitest 5, React Testing Library, user-event, jest-dom, jsdom. `formik` and `yup` are installed but not used yet (section 9). Check the installed package's types before using an API you're unsure about.
+Installed with exact versions: React 18.3.1, Vite 8, TypeScript 6, `@mui/material` and `@mui/icons-material` 5.16.7, emotion, `@tanstack/react-query` 5.51.23 (+ devtools), `react-router` 7.13.0, `axios`, Jest 30 with ts-jest and `jest-environment-jsdom`, React Testing Library, user-event, jest-dom, msw 1.3.5. `formik` and `yup` are installed but not used yet (section 9). Check the installed package's types before using an API you're unsure about.
 
 The `@/` alias must be set in both places. Don't add `baseUrl` (deprecated in TypeScript 6).
 
@@ -26,7 +26,7 @@ resolve: {
 "compilerOptions": { "paths": { "@/*": ["./src/*"] } }
 ```
 
-The `paths` entry goes in `tsconfig.app.json`. Vitest config lives in `vite.config.ts` (`defineConfig` from `vitest/config`, environment `jsdom`, `setupFiles: ./src/test/setup.ts`, no globals), so the alias applies to tests too.
+The `paths` entry goes in `tsconfig.app.json`. Jest doesn't read the Vite alias, so `web/jest.config.cjs` maps `^@/(.*)$` to `<rootDir>/src/$1` as a third place.
 
 `VITE_` variables are shipped to the browser. Read them only in `config.ts`, and never put a secret in one.
 
@@ -277,26 +277,30 @@ import { PriceTag } from '@/components/price-tag/PriceTag';
 import { ProductCard } from './ProductCard';
 ```
 
-## 11. Testing with Vitest + React Testing Library
+## 11. Testing with Jest + React Testing Library + msw
 
 - Run with `npm run test -w web`. Test files are `*.test.ts(x)`, next to the code.
-- Import `describe`, `it`, `expect`, `vi`, `beforeEach` from `vitest` explicitly (no globals). `test/setup.ts` imports `@testing-library/jest-dom/vitest` and registers RTL `cleanup` after each test.
-- Render with `render` from `@/test/test-utils`. It wraps the UI in `QueryClientProvider` (`retry: false`), the app `ThemeProvider` and `MemoryRouter`; pass `{ route: '/?page=2' }` to set the initial URL. It also re-exports `screen`, `waitFor`, `within` and `fireEvent`.
-- Mock your own hooks with `vi.mock('@/services/api/products')` and `vi.mocked`. Never mock TanStack Query.
+- Config is `web/jest.config.cjs`: ts-jest with `babel-preset-vite` (rewrites `import.meta.env.VITE_*` to `process.env.VITE_*`), environment `jsdom`, `.svg` imports mapped to `test/file-mock.ts`. `test/env.ts` polyfills `TextEncoder` for React Router 7. `test/setup.ts` loads jest-dom and starts the msw server with `onUnhandledRequest: 'error'`. RTL cleans up after each test by itself.
+- Use the Jest globals (`describe`, `it`, `expect`, `jest`, `beforeEach`) without importing them. Test files are type-checked by `tsconfig.test.json` (types `jest` and `node`) and excluded from `tsconfig.app.json`, so `process` and `jest` never type-check in app code.
+- Render with `render` from `@/test/test-utils`. It wraps the UI in `QueryClientProvider` (`retry: false`), the app `ThemeProvider` and `MemoryRouter`; pass `{ route: '/?page=2' }` to set the initial URL. It also re-exports `screen`, `waitFor`, `within`, `act` and `fireEvent`, and exports a `renderHook` with the same providers.
+- In component tests, mock your own hooks with `jest.mock('@/services/api/products')` and `jest.mocked`. Never mock TanStack Query.
+- Test the data hooks in `services/api/` with the real TanStack Query through `renderHook` and an msw handler: `server.use(rest.get(apiUrls.products, (req, res, ctx) => res(ctx.json(body))))`, with `server` from `@/test/server`.
+- For debounces, use `jest.useFakeTimers()` with `userEvent.setup({ advanceTimers: jest.advanceTimersByTime })`, and restore real timers after each test.
+- Match formatted prices with `getByPrice` / `queryAllByPrice` from `@/test/price` (they ignore the non-breaking space in `formatPrice`).
 - Never use `as unknown as`. Cast a partial query result straight to `ReturnType<typeof useQueryProducts>`.
 - Query priority: `getByRole`, then `getByLabelText`, then `getByText`, then `getByTestId`.
 - Test what the user sees (loading, error and retry, empty, success, URL-driven state), not internals.
-- jsdom lacks `window.scrollTo`: spy on it (`vi.spyOn(window, 'scrollTo').mockImplementation(() => {})`).
+- jsdom lacks `window.scrollTo`: spy on it (`jest.spyOn(window, 'scrollTo').mockImplementation(() => {})`). `window.location` can't be replaced or spied on in jsdom 26, so don't assert `location.reload()` calls.
 - Mock `useAuth` the same way to test `PrivateRoute`.
 
 ```tsx
-vi.mock('@/services/api/products');
+jest.mock('@/services/api/products');
 
 type ProductsQuery = ReturnType<typeof useQueryProducts>;
 
 it('shows an error and retries', async () => {
-  const refetch = vi.fn();
-  vi.mocked(useQueryProducts).mockReturnValue({
+  const refetch = jest.fn();
+  jest.mocked(useQueryProducts).mockReturnValue({
     data: undefined,
     isPending: false,
     isError: true,
@@ -350,4 +354,5 @@ it('shows an error and retries', async () => {
 | Auth state | `useAuth()` |
 | Styling | `styled()` + theme values, `shouldForwardProp` for custom props |
 | Cross-folder import | `@/…` (never `../`) |
-| Component test | `*.test.tsx`, `render` from `@/test/test-utils`, `vi.mock('@/services/api/…')`, `getByRole` first |
+| Component test | `*.test.tsx`, `render` from `@/test/test-utils`, `jest.mock('@/services/api/…')`, `getByRole` first |
+| Data hook test | `renderHook` from `@/test/test-utils`, msw `server.use(rest.get(…))` |

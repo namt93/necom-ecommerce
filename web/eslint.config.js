@@ -27,7 +27,7 @@ export default defineConfig([
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.app.json'],
+        project: ['./tsconfig.app.json', './tsconfig.test.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -52,6 +52,10 @@ export default defineConfig([
   {
     files: ['src/**/*.test.{ts,tsx}', 'src/test/**/*.{ts,tsx}'],
     rules: testRules,
+  },
+  {
+    files: ['src/config.test.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
   },
   {
     files: ['src/routes-config/handle.tsx', 'src/test/test-utils.tsx'],

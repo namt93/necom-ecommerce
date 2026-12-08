@@ -1,18 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@/test/test-utils';
 import { COPY } from '@/constants/copy';
-import { formatPrice } from '@/utils/formatPrice';
+import { getByPrice } from '@/test/price';
 import type { ProductListItem } from '@/types/product';
 import { ProductCard } from './ProductCard';
 
-vi.mock('@/config', () => ({
+jest.mock('@/config', () => ({
   config: { assetBase: 'https://cdn.example.com' },
 }));
-
-const normalise = (value: string) => value.replace(/\s/g, ' ');
-
-const priceText = (amount: number) =>
-  screen.getByText((content) => normalise(content) === normalise(formatPrice(amount)));
 
 const makeProduct = (overrides: Partial<ProductListItem> = {}): ProductListItem => ({
   id: 'p1',
@@ -44,14 +38,14 @@ describe('ProductCard', () => {
   it('shows the normal price', () => {
     render(<ProductCard product={makeProduct()} />);
 
-    expect(priceText(199000)).toBeInTheDocument();
+    expect(getByPrice(199000)).toBeInTheDocument();
   });
 
   it('shows the sale price, the struck-through original and the discount', () => {
     render(<ProductCard product={makeProduct({ price: 200000, salePrice: 150000 })} />);
 
-    expect(priceText(150000)).toBeInTheDocument();
-    expect(priceText(200000).tagName).toBe('DEL');
+    expect(getByPrice(150000)).toBeInTheDocument();
+    expect(getByPrice(200000).tagName).toBe('DEL');
     expect(screen.getByText('-25%')).toBeInTheDocument();
   });
 
