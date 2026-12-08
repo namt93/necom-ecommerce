@@ -86,6 +86,7 @@ Stripe → Order service
 | Backend           | Express 5 + TypeScript (ESM, strict), `tsx watch` in dev                          | ✅ In use  |
 | Frontend          | React 18 + TypeScript + Vite, Material UI 5, TanStack Query, React Router 7, Jest | ✅ In use  |
 | Linting / format  | ESLint (flat config, typescript-eslint) + Prettier                                | ✅ In use  |
+| CI                | GitHub Actions (free `ubuntu-latest` runners)                                     | ✅ In use  |
 | Gateway           | NGINX                                                                             | 📝 Planned |
 | Authentication    | Auth0                                                                             | 📝 Planned |
 | Database          | PostgreSQL 17, Sequelize, umzug migrations                                        | ✅ In use  |
@@ -97,6 +98,7 @@ Stripe → Order service
 
 ```
 ecommerce/
+├── .github/workflows/        # CI: check.code.yml, test.web.yml, test.product.yml
 ├── config/
 │   └── flags.json            # feature flag values (empty for now)
 ├── docker/
@@ -228,12 +230,30 @@ The home page is the product list: search, sort and pagination, with the state i
 ```bash
 npm run type-check                # type-check every workspace that has the script
 npm run lint                      # lint all workspaces
+npm run format:check              # check Prettier formatting
 npm run build                     # build all workspaces
+npm run test -w web               # web tests
+npm run test:unit -w services/product   # product unit tests, no database needed
+npm run test:e2e -w services/product    # product e2e tests: start PostgreSQL and run db:migrate first
 ```
 
-Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts. The product service also has `db:seed`.
+Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts. The product service also has `db:seed`, `test:unit` and `test:e2e`.
 
-There are no tests yet. `npm test` currently fails because the placeholder packages still have npm's default `test` script.
+Only `web/` and `services/product` have tests. Don't use the root `npm test`: it fails because the placeholder packages still have npm's default `test` script.
+
+A pre-commit hook (husky + lint-staged) lints the staged `.ts` and `.tsx` files with `--max-warnings 0` and runs Prettier on every staged file. `npm install` installs it.
+
+### CI
+
+GitHub Actions runs on pull requests (any base branch) and on pushes to `main`:
+
+| Workflow                 | What it runs                                                        | When                                                                 |
+| ------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 👀 Check                 | type-check, lint (`--max-warnings 0`), format check, build          | always                                                               |
+| 🧪 Web tests             | `npm run test -w web`                                               | `web/` or root package files change                                  |
+| 🧪 Product service tests | unit tests, then e2e against PostgreSQL started with Docker Compose | `services/product/`, its database setup or root package files change |
+
+It uses only free `ubuntu-latest` runners and needs no secrets. Details are in `AGENTS.md` under "CI".
 
 ## Environment variables
 
