@@ -14,24 +14,51 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: Type-check, lint, format, build
+  type-check:
+    name: Type-check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - &checkout
+        uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
+      - &setup-node
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm ci
+      - &install
+        run: npm ci
 
       - run: npm run type-check
 
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *setup-node
+      - *install
       - run: npm run lint --workspaces --if-present -- --max-warnings 0
 
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *setup-node
+      - *install
       - run: npm run format:check
 
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *setup-node
+      - *install
       - run: npm run build
