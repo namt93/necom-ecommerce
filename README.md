@@ -252,6 +252,7 @@ GitHub Actions runs on pull requests (any base branch) and on pushes to `main`:
 | Workflow                 | What it runs                                                                                            | When                                                                 |
 | ------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | 👀 Check                 | four parallel jobs: Type-check, Lint (`--max-warnings 0`), Format, Build                                | always                                                               |
+| 👀 Dependency review     | fails when the PR adds a runtime dependency with a known vulnerability                                  | pull requests                                                        |
 | 👀 Missing tests         | fails when a changed source file in `web/src/` or `services/product/src/` has no test next to it        | pull requests                                                        |
 | 🧪 Web tests             | `npm run test:coverage -w web`                                                                          | `web/` or root package files change                                  |
 | 🧪 Product service tests | `npm run test:coverage -w services/product` (unit + e2e) against PostgreSQL started with Docker Compose | `services/product/`, its database setup or root package files change |
