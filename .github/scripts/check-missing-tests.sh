@@ -25,14 +25,17 @@ is_exempt() {
 
 has_test() {
   local file="$1"
-  local dir name candidate
+  local dir name candidate rest
   dir="$(dirname "$file")"
   name="$(basename "$file")"
   name="${name%.*}"
 
   for candidate in "$dir/$name".*; do
-    case "$candidate" in
-      *.test.ts | *.test.tsx) return 0 ;;
+    rest="${candidate#"$dir/$name".}"
+    case "$rest" in
+      test.ts | test.tsx | unit.test.ts | e2e.test.ts) return 0 ;;
+      *.*.e2e.test.ts) ;;
+      *.e2e.test.ts) return 0 ;;
     esac
   done
 
@@ -54,7 +57,8 @@ while IFS= read -r file; do
   has_test "$file" && continue
 
   missing=$((missing + 1))
-  message="No test found. Add a test file in the same folder whose name starts with \"$(basename "${file%.*}").\" and ends in .test.ts or .test.tsx, or add the file to the exempt list in .github/scripts/check-missing-tests.sh."
+  name="$(basename "${file%.*}")"
+  message="No test found. Add $name.test.ts(x), $name.unit.test.ts or $name.<word>.e2e.test.ts in the same folder, or add the file to the exempt list in .github/scripts/check-missing-tests.sh."
   if [ -n "${GITHUB_ACTIONS:-}" ]; then
     echo "::error file=$file::$message"
   else
