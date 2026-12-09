@@ -2,15 +2,8 @@ name: 🧪 Web tests
 
 on:
   pull_request:
-    paths: &paths
-      - 'web/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.nvmrc'
-      - '.github/workflows/test.web.yml'
   push:
     branches: [main]
-    paths: *paths
   workflow_dispatch:
 
 concurrency:
@@ -21,8 +14,29 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.detect.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: >-
+          bash .github/scripts/detect-changes.sh
+          web package.json package-lock.json .nvmrc .github/workflows/test.web.yml .github/scripts/detect-changes.sh
+
   test:
     name: Jest with coverage
+    needs: changes
+    if: ${{ needs.changes.outputs.relevant == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
