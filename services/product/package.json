@@ -9,6 +9,7 @@
     "lint": "eslint src db",
     "test:unit": "jest --testMatch '**/*.unit.test.ts'",
     "test:e2e": "jest --testMatch '**/*.e2e.test.ts'",
+    "test:coverage": "jest --coverage",
     "db:migrate": "tsx db/migrate.ts up",
     "db:migrate:undo": "tsx db/migrate.ts down",
     "db:seed": "tsx db/seed.ts"

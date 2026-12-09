@@ -181,8 +181,10 @@ Only these work today. Don't invent others.
 - `npm run db:seed -w services/product`: seed development data into the product database. Run `db:migrate` first. It is safe to re-run, because it only adds what's missing, and it refuses to run when `NODE_ENV=production`.
 - `npm run dev -w web` (serves http://localhost:5173).
 - `npm run test -w web`: run the web tests once (Jest).
+- `npm run test:coverage -w web`: run them with coverage. Fails below 85% statements, branches, functions or lines (`coverageThreshold` in `web/jest.config.cjs`).
 - `npm run test:unit -w services/product`: run the product service's unit tests (Jest, no database needed).
 - `npm run test:e2e -w services/product`: run its e2e tests (supertest against the real app and local PostgreSQL). Start PostgreSQL and run `db:migrate` first. Each test file builds its own throwaway schema and drops it afterwards, so the dev data is never touched.
+- `npm run test:coverage -w services/product`: run unit and e2e tests together with coverage (needs PostgreSQL, like `test:e2e`). Fails below 90% on any metric (`coverageThreshold` in `services/product/jest.config.cjs`).
 - `npm run build`, `npm run type-check`, `npm run lint`: run across all workspaces. `npm run lint:fix` applies ESLint fixes.
 - `npm run format`: Prettier writes the whole repo. `npm run format:check` only checks.
 - `npm i <pkg> -w services/<name>`: install a dependency into one workspace.
@@ -194,11 +196,15 @@ Notes:
 
 ## CI
 
-GitHub Actions in `.github/workflows/`. File names start with a category (`check.`, `test.`) and workflow names with its emoji (👀, 🧪).
+GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`. File names start with a category (`check.`, `test.`) and workflow names with its emoji (👀, 🧪).
 
 - `check.code.yml` (👀 Check): on every pull request, whatever its base branch, and on push to `main`. Runs `npm ci`, `npm run type-check`, `npm run lint` with `--max-warnings 0` (matching the pre-commit hook), `npm run format:check` and `npm run build`.
-- `test.web.yml` (🧪 Web tests): `npm run test -w web`, only when `web/**`, the root `package.json`, `package-lock.json`, `.nvmrc` or the workflow itself changes.
-- `test.product.yml` (🧪 Product service tests): unit tests, then e2e against PostgreSQL started with `docker compose up -d --wait` from the `.env.example` files, only when `services/product/**`, the root package files, `.nvmrc`, `tsconfig.base.json`, `docker-compose.yml`, `docker/postgres/**`, `.env.example` or the workflow itself changes. Add `packages/<name>/**` to its paths when the product service starts importing that package.
+- `check.missing-tests.yml` (👀 Missing tests): on every pull request. Runs `.github/scripts/check-missing-tests.sh`, which fails when a `.ts` or `.tsx` file the PR adds, modifies or renames under `web/src/` or `services/product/src/` has no test. Files the PR doesn't touch are never flagged. User and order are skipped until they have a test runner.
+  - A file counts as tested when its folder has a `*.test.ts(x)` whose name starts with the file's name and a dot (`ProductCard.tsx` and `ProductCard.test.tsx`, `products.list.model.ts` and `products.list.model.filters.e2e.test.ts`). A product `routes/*.routes.ts` counts as tested when its folder has any `*.e2e.test.ts`.
+  - Exempt: test files, `src/test/**`, `*.d.ts`, `index.ts`, web `types/`, `constants/`, `theme/`, `config/routeNames.ts`, `routes-config/types.ts`, `main.tsx`, `App.tsx`, `routes/Root.tsx`, and product `app.ts`, `db.ts` and the table classes in `src/models/`. There is no label to skip the check; change the exempt list in the script instead.
+- `test.web.yml` (🧪 Web tests): `npm run test:coverage -w web`, only when `web/**`, the root `package.json`, `package-lock.json`, `.nvmrc` or the workflow itself changes.
+- `test.product.yml` (🧪 Product service tests): `npm run test:coverage -w services/product` (unit and e2e) against PostgreSQL started with `docker compose up -d --wait` from the `.env.example` files, only when `services/product/**`, the root package files, `.nvmrc`, `tsconfig.base.json`, `docker-compose.yml`, `docker/postgres/**`, `.env.example` or the workflow itself changes. Add `packages/<name>/**` to its paths when the product service starts importing that package.
+- Both test workflows print only the coverage summary (`--coverageReporters=text-summary`) and add Jest's `github-actions` reporter, so each failing test becomes an annotation on the run, shown inline in the PR's "Files changed" tab when its line is part of the diff.
 - Keep it free: `ubuntu-latest` runners only (never larger or macOS runners), `timeout-minutes` on every job, `concurrency` with `cancel-in-progress`, `permissions: contents: read`, no paid services or API keys.
 - The test workflows use `paths:` filters. Before making one a required status check, move the filter into the job (a skipped job counts as passed, a workflow that never starts leaves the PR waiting).
 

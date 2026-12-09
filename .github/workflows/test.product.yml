@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   test:
-    name: Unit and e2e
+    name: Unit and e2e with coverage
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -39,8 +39,6 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run test:unit -w services/product
-
       - name: Create env files from the examples
         run: |
           cp .env.example .env
@@ -50,7 +48,9 @@ jobs:
 
       - run: npm run db:migrate -w services/product
 
-      - run: npm run test:e2e -w services/product
+      - run: >-
+          npm run test:coverage -w services/product --
+          --coverageReporters=text-summary --reporters=default --reporters=github-actions
 
       - if: ${{ always() }}
         run: docker compose down -v

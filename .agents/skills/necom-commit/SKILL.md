@@ -68,7 +68,7 @@ npm run lint
 npm run format:check
 ```
 
-For `web/` changes, also run `npm run build` and `npm run test -w web`. For `services/product` changes, also run `npm run test:unit -w services/product` and `npm run test:e2e -w services/product`. Never use the root `npm test`.
+For `web/` changes, also run `npm run build` and `npm run test:coverage -w web`. For `services/product` changes, also run `npm run test:coverage -w services/product` (unit and e2e, needs PostgreSQL). Both fail when coverage drops below the threshold. Every new or changed source file needs a test next to it, or CI's missing-test check fails (rules in AGENTS.md under "CI"). Never use the root `npm test`.
 
 **4. Stage specific files.** Never `git add .`. Commit `package-lock.json` together with any dependency change.
 

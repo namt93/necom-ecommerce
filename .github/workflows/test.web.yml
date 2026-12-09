@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   test:
-    name: Jest
+    name: Jest with coverage
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,4 +35,6 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run test -w web
+      - run: >-
+          npm run test:coverage -w web --
+          --coverageReporters=text-summary --reporters=default --reporters=github-actions

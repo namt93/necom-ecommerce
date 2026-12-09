@@ -4,6 +4,10 @@ module.exports = {
   testEnvironmentOptions: { globalsCleanup: 'on' },
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.test.ts'],
+  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.test.ts', '!src/test/**', '!src/index.ts'],
+  coverageThreshold: {
+    global: { statements: 90, branches: 90, functions: 90, lines: 90 },
+  },
   moduleFileExtensions: ['js', 'json', 'ts'],
   testTimeout: 10000,
   clearMocks: true,

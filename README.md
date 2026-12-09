@@ -233,11 +233,13 @@ npm run lint                      # lint all workspaces
 npm run format:check              # check Prettier formatting
 npm run build                     # build all workspaces
 npm run test -w web               # web tests
-npm run test:unit -w services/product   # product unit tests, no database needed
-npm run test:e2e -w services/product    # product e2e tests: start PostgreSQL and run db:migrate first
+npm run test:coverage -w web      # web tests with coverage, fails below 85%
+npm run test:unit -w services/product       # product unit tests, no database needed
+npm run test:e2e -w services/product        # product e2e tests: start PostgreSQL and run db:migrate first
+npm run test:coverage -w services/product   # unit + e2e with coverage, fails below 90%
 ```
 
-Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts. The product service also has `db:seed`, `test:unit` and `test:e2e`.
+Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts. The product service also has `db:seed`, `test:unit`, `test:e2e` and `test:coverage`.
 
 Only `web/` and `services/product` have tests. Don't use the root `npm test`: it fails because the placeholder packages still have npm's default `test` script.
 
@@ -247,11 +249,12 @@ A pre-commit hook (husky + lint-staged) lints the staged `.ts` and `.tsx` files 
 
 GitHub Actions runs on pull requests (any base branch) and on pushes to `main`:
 
-| Workflow                 | What it runs                                                        | When                                                                 |
-| ------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 👀 Check                 | type-check, lint (`--max-warnings 0`), format check, build          | always                                                               |
-| 🧪 Web tests             | `npm run test -w web`                                               | `web/` or root package files change                                  |
-| 🧪 Product service tests | unit tests, then e2e against PostgreSQL started with Docker Compose | `services/product/`, its database setup or root package files change |
+| Workflow                 | What it runs                                                                                            | When                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 👀 Check                 | type-check, lint (`--max-warnings 0`), format check, build                                              | always                                                               |
+| 👀 Missing tests         | fails when a changed source file in `web/src/` or `services/product/src/` has no test next to it        | pull requests                                                        |
+| 🧪 Web tests             | `npm run test:coverage -w web`                                                                          | `web/` or root package files change                                  |
+| 🧪 Product service tests | `npm run test:coverage -w services/product` (unit + e2e) against PostgreSQL started with Docker Compose | `services/product/`, its database setup or root package files change |
 
 It uses only free `ubuntu-latest` runners and needs no secrets. Details are in `AGENTS.md` under "CI".
 
