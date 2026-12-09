@@ -98,7 +98,7 @@ Stripe → Order service
 
 ```
 ecommerce/
-├── .github/workflows/        # CI: check.code.yml, test.web.yml, test.product.yml
+├── .github/                 # CI: workflows/ and the scripts/ they call
 ├── config/
 │   └── flags.json            # feature flag values (empty for now)
 ├── docker/

@@ -2,19 +2,8 @@ name: 🧪 Product service tests
 
 on:
   pull_request:
-    paths: &paths
-      - 'services/product/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.nvmrc'
-      - 'tsconfig.base.json'
-      - 'docker-compose.yml'
-      - 'docker/postgres/**'
-      - '.env.example'
-      - '.github/workflows/test.product.yml'
   push:
     branches: [main]
-    paths: *paths
   workflow_dispatch:
 
 concurrency:
@@ -25,8 +14,29 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.detect.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: >-
+          bash .github/scripts/detect-changes.sh
+          services/product package.json package-lock.json .nvmrc tsconfig.base.json docker-compose.yml docker/postgres .env.example .github/workflows/test.product.yml .github/scripts/detect-changes.sh
+
   test:
     name: Unit and e2e with coverage
+    needs: changes
+    if: ${{ needs.changes.outputs.relevant == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
