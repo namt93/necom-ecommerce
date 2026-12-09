@@ -4,6 +4,15 @@ module.exports = {
   testEnvironment: 'jsdom',
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.test.(ts|tsx)'],
+  collectCoverageFrom: [
+    'src/**/*.{ts,tsx}',
+    '!src/**/*.test.{ts,tsx}',
+    '!src/test/**',
+    '!src/main.tsx',
+  ],
+  coverageThreshold: {
+    global: { statements: 85, branches: 85, functions: 85, lines: 85 },
+  },
   moduleFileExtensions: ['js', 'json', 'ts', 'tsx'],
   setupFiles: ['<rootDir>/src/test/env.ts'],
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],

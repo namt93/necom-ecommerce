@@ -6,7 +6,7 @@ description: Git commit and pull request workflow for this repo, using conventio
 # Commit and pull request workflow
 
 - `main` is the default and protected branch. Work on feature branches and merge through a pull request.
-- There is no pre-commit hook and no CI. Run the checks by hand before every commit.
+- The pre-commit hook (husky + lint-staged) lints only the staged files and formats them. GitHub Actions CI runs on pull requests (see "CI" in AGENTS.md). Neither replaces running the checks by hand before every commit.
 - Never commit or push unless the user asks.
 
 ## 1. Commit types
@@ -65,9 +65,10 @@ git remote -v
 ```bash
 npm run type-check
 npm run lint
+npm run format:check
 ```
 
-Also run `npm test` once tests exist. For `web/` changes, also run `npm run build`.
+For `web/` changes, also run `npm run build` and `npm run test:coverage -w web`. For `services/product` changes, also run `npm run test:coverage -w services/product` (unit and e2e, needs PostgreSQL). Both fail when coverage drops below the threshold. Every new or changed source file needs a test next to it, or CI's missing-test check fails (rules in AGENTS.md under "CI"). Never use the root `npm test`.
 
 **4. Stage specific files.** Never `git add .`. Commit `package-lock.json` together with any dependency change.
 
@@ -117,6 +118,14 @@ EOF
 ```
 
 The title follows the same conventional format as commits.
+
+**8. Check CI.** Plain pushes to a feature branch don't trigger CI; opening the pull request and every push after it do. Before switching the account back, list the checks:
+
+```bash
+gh pr checks
+```
+
+Report failing checks to the user. The test workflows run only when their paths change, so a missing test check is expected for unrelated changes.
 
 ## 4. Never commit
 

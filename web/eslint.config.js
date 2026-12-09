@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint';
 import { sharedPlugins, sharedRules, testRules } from '../eslint.shared.mjs';
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'coverage']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
