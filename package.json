@@ -14,15 +14,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/namt93/ecommerce.git"
+    "url": "git+https://github.com/namt93/necom-ecommerce.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/namt93/ecommerce/issues"
+    "url": "https://github.com/namt93/necom-ecommerce/issues"
   },
-  "homepage": "https://github.com/namt93/ecommerce#readme",
+  "homepage": "https://github.com/namt93/necom-ecommerce#readme",
   "private": true,
   "workspaces": [
     "packages/*",
