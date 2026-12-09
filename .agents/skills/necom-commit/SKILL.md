@@ -58,7 +58,7 @@ git remote -v
 ```
 
 - `user.email` must be the personal account's GitHub noreply address, `84240638+namt93@users.noreply.github.com`, set in this repo's local git config. Never a work email or a personal inbox address, because commit emails are public once pushed.
-- Both remotes must be `git@github.com:namt93/ecommerce.git`.
+- Both remotes must be `git@github.com:namt93/necom-ecommerce.git`.
 
 **3. Run the checks.** Fix failures before committing. Never commit failing code without saying so.
 

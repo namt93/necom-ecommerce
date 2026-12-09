@@ -6,7 +6,7 @@ argument-hint: '[dry-run] [[older-than] <N>d]'
 
 # Cleanup PRs
 
-Deletes the local leftovers of closed pull requests in `namt93/ecommerce`: git worktrees, local branches, and private test database containers with their volumes. Never pushes, never deletes remote branches, never edits a pull request.
+Deletes the local leftovers of closed pull requests in `namt93/necom-ecommerce`: git worktrees, local branches, and private test database containers with their volumes. Never pushes, never deletes remote branches, never edits a pull request.
 
 ## 1. Read the arguments
 
@@ -26,7 +26,7 @@ Any other argument, `older-than` without a whole number followed by `d`, or more
 
 1. Refresh: `git fetch --prune origin` (this only drops stale remote-tracking refs on this machine) and `git worktree prune`.
 2. Worktrees: `git worktree list --porcelain` (path, HEAD, branch, `locked`). Branches: `git for-each-ref refs/heads --format='%(refname:short) %(objectname)'`.
-3. Pull requests, once for the whole repo: `gh pr list --repo namt93/ecommerce --state all --limit 1000 --json number,state,headRefName,headRefOid,closedAt`. Group them by `headRefName`.
+3. Pull requests, once for the whole repo: `gh pr list --repo namt93/necom-ecommerce --state all --limit 1000 --json number,state,headRefName,headRefOid,closedAt`. Group them by `headRefName`.
 4. Never candidates:
    - `main`;
    - the branch checked out in the main working tree (the first entry of the worktree list);

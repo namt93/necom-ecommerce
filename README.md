@@ -135,8 +135,8 @@ ecommerce/
 ### Install
 
 ```bash
-git clone https://github.com/namt93/ecommerce.git
-cd ecommerce
+git clone https://github.com/namt93/necom-ecommerce.git
+cd necom-ecommerce
 npm install
 ```
 
