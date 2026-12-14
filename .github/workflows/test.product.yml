@@ -31,7 +31,7 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
         run: >-
           bash .github/scripts/detect-changes.sh
-          services/product package.json package-lock.json .nvmrc tsconfig.base.json docker-compose.yml docker/postgres .env.example .github/workflows/test.product.yml .github/scripts/detect-changes.sh
+          services/product packages/api-types package.json package-lock.json .nvmrc tsconfig.base.json docker-compose.yml docker/postgres .env.example .github/workflows/test.product.yml .github/scripts/detect-changes.sh
 
   test:
     name: Unit and e2e with coverage

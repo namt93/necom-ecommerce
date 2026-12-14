@@ -1,0 +1,5 @@
+description: The request body is not JSON.
+content:
+  application/json:
+    schema:
+      $ref: ../ErrorResponse.yml

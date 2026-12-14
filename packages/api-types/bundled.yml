@@ -1,0 +1,272 @@
+openapi: 3.0.3
+info:
+  title: Necom API
+  version: 1.0.0
+  description: HTTP API of the Necom storefront. Every service is served under /api.
+servers:
+  - url: /api
+tags:
+  - name: Products
+    description: Browse and search the product catalog.
+paths:
+  /products:
+    get:
+      operationId: products_list
+      tags:
+        - Products
+      summary: List products
+      description: Returns one page of active products. Use POST /products/search for price, sale and option filters.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: search
+          in: query
+          description: Matched against the product name. Leading and trailing spaces are removed first.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: orderBy
+          in: query
+          schema:
+            $ref: '#/components/schemas/ProductOrderBy'
+        - name: sort
+          in: query
+          schema:
+            $ref: '#/components/schemas/ProductSort'
+      responses:
+        '200':
+          description: One page of products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /products/search:
+    post:
+      operationId: products_search
+      tags:
+        - Products
+      summary: Search products
+      description: Same as GET /products, plus price range, on sale and size or colour option filters, all sent in the JSON body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductSearchRequest'
+      responses:
+        '200':
+          description: One page of products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  schemas:
+    ProductOrderBy:
+      type: string
+      enum:
+        - createdAt
+        - name
+      default: createdAt
+    ProductSort:
+      type: string
+      enum:
+        - asc
+        - desc
+      default: desc
+    Pagination:
+      type: object
+      required:
+        - total
+        - offset
+        - limit
+      properties:
+        total:
+          type: integer
+          description: Number of items that match, across all pages.
+        offset:
+          type: integer
+          description: Number of items skipped.
+        limit:
+          type: integer
+          description: Maximum number of items in one page.
+    ProductCategory:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+    ProductListItem:
+      type: object
+      required:
+        - id
+        - name
+        - category
+        - imagePath
+        - price
+        - salePrice
+        - inStock
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        category:
+          $ref: '#/components/schemas/ProductCategory'
+        imagePath:
+          type: string
+          nullable: true
+          description: Relative path of the first image, or null when the product has no image.
+        price:
+          type: integer
+          nullable: true
+          description: Price in whole VND of the cheapest variant, or null when the product has no variants.
+        salePrice:
+          type: integer
+          nullable: true
+          description: Sale price in whole VND of that variant, or null when it is not on sale.
+        inStock:
+          type: boolean
+    ProductListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductListItem'
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Short, generic message.
+        details:
+          type: array
+          description: One entry per invalid field. Only sent for request validation errors.
+          items:
+            type: object
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    ProductSearchRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        offset:
+          type: integer
+          minimum: 0
+          default: 0
+        categoryId:
+          type: string
+          format: uuid
+        search:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Matched against the product name. Leading and trailing spaces are removed first.
+        minPrice:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+          description: Lowest price in whole VND. Must not be above maxPrice.
+        maxPrice:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+          description: Highest price in whole VND.
+        options:
+          type: array
+          maxItems: 20
+          description: Size and colour option value ids. Duplicates are removed before the limit is checked, and ids that do not exist are ignored.
+          items:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        onSale:
+          type: boolean
+          enum:
+            - true
+          description: Only products on sale. The only accepted value is true.
+        orderBy:
+          $ref: '#/components/schemas/ProductOrderBy'
+        sort:
+          $ref: '#/components/schemas/ProductSort'
+  responses:
+    BadRequest:
+      description: The request is invalid. For a validation error, `details` lists each invalid field.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ServerError:
+      description: Unexpected server error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge:
+      description: The request body is larger than 10 kb.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnsupportedMediaType:
+      description: The request body is not JSON.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

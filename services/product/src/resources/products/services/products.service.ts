@@ -1,22 +1,10 @@
+import type { components } from '@ecommerce/api-types/openapi';
 import { findActiveProducts, findKnownOptionValueIds } from '../models/products.list.model.js';
 import type { ProductListFilters, ProductListRow } from '../models/products.list.model.js';
 
-export type ProductListItem = {
-  id: string;
-  name: string;
-  category: { id: string; name: string; slug: string };
-  imagePath: string | null;
-  price: number | null;
-  salePrice: number | null;
-  inStock: boolean;
-};
+export type ProductListItem = components['schemas']['ProductListItem'];
 
-export type ProductListResponse = {
-  total: number;
-  offset: number;
-  limit: number;
-  items: ProductListItem[];
-};
+export type ProductListResponse = components['schemas']['ProductListResponse'];
 
 type Variant = ProductListRow['variants'][number];
 

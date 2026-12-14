@@ -1,0 +1,12 @@
+type: object
+required: [total, offset, limit]
+properties:
+  total:
+    type: integer
+    description: Number of items that match, across all pages.
+  offset:
+    type: integer
+    description: Number of items skipped.
+  limit:
+    type: integer
+    description: Maximum number of items in one page.

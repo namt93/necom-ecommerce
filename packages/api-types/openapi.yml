@@ -1,0 +1,17 @@
+openapi: 3.0.3
+info:
+  title: Necom API
+  version: 1.0.0
+  description: HTTP API of the Necom storefront. Every service is served under /api.
+servers:
+  - url: /api
+tags:
+  - name: Products
+    description: Browse and search the product catalog.
+paths:
+  /products:
+    get:
+      $ref: ./resources/products/products_list.yml
+  /products/search:
+    post:
+      $ref: ./resources/products/products_search.yml

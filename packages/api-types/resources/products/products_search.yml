@@ -1,0 +1,25 @@
+operationId: products_search
+tags: [Products]
+summary: Search products
+description: Same as GET /products, plus price range, on sale and size or colour option filters, all sent in the JSON body.
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        $ref: ./models/ProductSearchRequest.yml
+responses:
+  '200':
+    description: One page of products.
+    content:
+      application/json:
+        schema:
+          $ref: ./models/ProductListResponse.yml
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '413':
+    $ref: ../../shared/responses/PayloadTooLarge.yml
+  '415':
+    $ref: ../../shared/responses/UnsupportedMediaType.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml

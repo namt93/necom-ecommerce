@@ -1,25 +1,10 @@
-export type ProductCategory = {
-  id: string;
-  name: string;
-  slug: string;
-};
+import type { components } from '@ecommerce/api-types/openapi';
 
-export type ProductListItem = {
-  id: string;
-  name: string;
-  category: ProductCategory;
-  imagePath: string | null;
-  price: number | null;
-  salePrice: number | null;
-  inStock: boolean;
-};
+export type ProductCategory = components['schemas']['ProductCategory'];
 
-export type ProductListResponse = {
-  total: number;
-  offset: number;
-  limit: number;
-  items: ProductListItem[];
-};
+export type ProductListItem = components['schemas']['ProductListItem'];
+
+export type ProductListResponse = components['schemas']['ProductListResponse'];
 
 export type ProductListParams = {
   limit: number;

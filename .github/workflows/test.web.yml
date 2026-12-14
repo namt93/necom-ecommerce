@@ -31,7 +31,7 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
         run: >-
           bash .github/scripts/detect-changes.sh
-          web package.json package-lock.json .nvmrc .github/workflows/test.web.yml .github/scripts/detect-changes.sh
+          web packages/api-types package.json package-lock.json .nvmrc .github/workflows/test.web.yml .github/scripts/detect-changes.sh
 
   test:
     name: Jest with coverage

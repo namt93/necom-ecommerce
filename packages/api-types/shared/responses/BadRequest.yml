@@ -1,0 +1,5 @@
+description: The request is invalid. For a validation error, `details` lists each invalid field.
+content:
+  application/json:
+    schema:
+      $ref: ../ErrorResponse.yml
