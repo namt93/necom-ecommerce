@@ -8,6 +8,8 @@ servers:
 tags:
   - name: Products
     description: Browse and search the product catalog.
+  - name: Users
+    description: The signed-in user's profile.
 paths:
   /products:
     get:
@@ -15,3 +17,12 @@ paths:
   /products/search:
     post:
       $ref: ./resources/products/products_search.yml
+  /users/me:
+    get:
+      $ref: ./resources/users/users_me.yml
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

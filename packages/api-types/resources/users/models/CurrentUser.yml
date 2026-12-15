@@ -1,0 +1,15 @@
+type: object
+required: [id, role, displayName, avatarUrl]
+properties:
+  id:
+    type: string
+    format: uuid
+  role:
+    type: string
+    enum: [customer, admin]
+  displayName:
+    type: string
+    nullable: true
+  avatarUrl:
+    type: string
+    nullable: true

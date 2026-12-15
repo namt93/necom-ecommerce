@@ -10,6 +10,7 @@ import {
   Typography,
 } from '@mui/material';
 import {
+  Logout as LogoutIcon,
   PersonOutline as AccountIcon,
   ShoppingCartOutlined as CartIcon,
 } from '@mui/icons-material';
@@ -17,8 +18,11 @@ import { Link as RouterLink, Outlet } from 'react-router';
 import { ROUTE_NAMES } from '@/config/routeNames';
 import logo from '@/assets/img/necom-logo-light.svg';
 import { COPY } from '@/constants/copy';
+import { useAuth } from '@/services/auth/useAuth';
 
 export function AppLayout() {
+  const { isAuthenticated, logout } = useAuth();
+
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <AppBar
@@ -43,16 +47,28 @@ export function AppLayout() {
               />
             </Link>
             <Stack direction="row" spacing={0.5}>
-              <Tooltip title={COPY.header.login}>
-                <IconButton
-                  component={RouterLink}
-                  to={ROUTE_NAMES.login}
-                  color="inherit"
-                  aria-label={COPY.header.login}
-                >
-                  <AccountIcon />
-                </IconButton>
-              </Tooltip>
+              {isAuthenticated ? (
+                <Tooltip title={COPY.header.logout}>
+                  <IconButton
+                    color="inherit"
+                    aria-label={COPY.header.logout}
+                    onClick={() => void logout()}
+                  >
+                    <LogoutIcon />
+                  </IconButton>
+                </Tooltip>
+              ) : (
+                <Tooltip title={COPY.header.login}>
+                  <IconButton
+                    component={RouterLink}
+                    to={ROUTE_NAMES.login}
+                    color="inherit"
+                    aria-label={COPY.header.login}
+                  >
+                    <AccountIcon />
+                  </IconButton>
+                </Tooltip>
+              )}
               <Tooltip title={COPY.header.cart}>
                 <IconButton
                   component={RouterLink}

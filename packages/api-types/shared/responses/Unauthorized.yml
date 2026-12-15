@@ -1,0 +1,9 @@
+description: The access token is missing, invalid or expired. The `WWW-Authenticate` header tells the client why.
+headers:
+  WWW-Authenticate:
+    schema:
+      type: string
+content:
+  application/json:
+    schema:
+      $ref: ../ErrorResponse.yml

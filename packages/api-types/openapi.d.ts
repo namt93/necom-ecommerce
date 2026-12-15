@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the current user
+         * @description Returns the user that owns the access token. The first call for a token subject creates the user with the `customer` role.
+         */
+        get: operations["users_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -120,6 +140,14 @@ export interface components {
             orderBy?: components["schemas"]["ProductOrderBy"];
             sort?: components["schemas"]["ProductSort"];
         };
+        CurrentUser: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            role: "customer" | "admin";
+            displayName: string | null;
+            avatarUrl: string | null;
+        };
     };
     responses: {
         /** @description The request is invalid. For a validation error, `details` lists each invalid field. A missing or non-JSON body also gets 400, without `details`. */
@@ -152,6 +180,16 @@ export interface components {
         /** @description The request body uses an unsupported charset or Content-Encoding. */
         UnsupportedMediaType: {
             headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description The access token is missing, invalid or expired. The `WWW-Authenticate` header tells the client why. */
+        Unauthorized: {
+            headers: {
+                "WWW-Authenticate"?: string;
                 [name: string]: unknown;
             };
             content: {
@@ -221,6 +259,28 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    users_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentUser"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
             500: components["responses"]["ServerError"];
         };
     };
