@@ -70,34 +70,61 @@ Then check the change against `AGENTS.md` (core principles, security, architectu
 
 ## 4. Verify
 
-`/code-review` has already verified its own findings. Try to disprove every new finding before reporting it:
+`/code-review` has verified its own findings only when it returns a verdict for them (the verdict rule below covers those without one). Try to disprove every new finding before reporting it:
 
 - Re-read the code at the exact line and trace a concrete input to the wrong result. If you can't write the failure as "input or state → wrong output or crash", drop it.
 - Look for a guard elsewhere (a zod schema, middleware, a database constraint, a caller that never passes that value) that already prevents it.
 - Run cheap checks when they settle the question: `npm run type-check`, `npm run lint`, `npm run test -w web`, or a query against the local database.
 - Drop pure style preferences. Keep a rule violation only when it breaks a rule written in `AGENTS.md` or one of the skills above.
 
-Mark each surviving finding **Confirmed** (you traced it) or **Plausible** (likely, but depends on something you couldn't check; say what).
+Mark each surviving finding **Confirmed** (you traced it) or **Plausible** (likely, but depends on something you couldn't check; say what). A `/code-review` finding keeps its own verdict. When it has none, give it Confirmed or Plausible after checking it in section 3, or mark it **Unverified** if you didn't check it.
 
 Rank by severity, most severe first:
 
 - **Block**: breaks behaviour, security, data integrity or a security rule in `AGENTS.md`.
 - **Important**: wrong in a reachable case, or a test that can't prove what it claims.
-- **Minor**: misleading name or message, duplication, a convention break.
+- **Suggestion**: misleading name or message, duplication, a convention break.
+- **Pre-existing**: a bug in code the change doesn't touch and doesn't make worse.
+
+`/code-review` labels its findings `important`, `nit` or `pre_existing`. Place them like this:
+
+- `important`: **Important**, or **Block** when it meets the Block definition.
+- `nit`: **Suggestion**, or **Block** when it breaks a security rule in `AGENTS.md`.
+- `pre_existing`: **Pre-existing**, or **Block** when it breaks a security rule in `AGENTS.md`. Say in that finding that the change didn't introduce it.
+
+A `/code-review` finding with no severity label gets one from you, using the definitions above.
+
+You may rank a `/code-review` finding differently after checking it in section 3. When you do, say why in one short clause in that finding.
 
 ## 5. Report
 
-Don't call the `ReportFindings` tool again for this pass. Return two summaries covering both passes, numbered the same way so a finding has the same number in both. List the `/code-review` findings first, tagged **(code-review)**, then the new ones, tagged **(new)**. Rank by severity within each group.
+Don't call the `ReportFindings` tool again for this pass. Return two summaries covering both passes, numbered the same way so a finding has the same number in both.
 
-**Summary 1, for the user to read.** Plain prose, shown normally (not in a code block). Each finding gets one short paragraph: tag, severity and verdict, what is wrong, the failure scenario, and the fix direction. Link files as clickable markdown links with repo-relative paths, for example [products.service.ts:42](services/product/src/resources/products/services/products.service.ts#L42). End with one line naming the items that didn't apply.
+Group the findings by severity under a bold heading for each: **Block**, then **Important**, then **Suggestion**, then **Pre-existing**. Leave out a heading that has no findings. Within each group, list the `/code-review` findings first, tagged **(code-review)**, then the new ones, tagged **(new)**. Number the findings in one sequence that continues across the groups, so the first Suggestion follows the last Important. The heading gives the severity, so a finding line starts with its tag and verdict only.
 
-**Summary 2, for the user to copy.** One markdown code block holding every finding, ready to paste into GitHub or Linear. Write paths as backticked `path:line`, never as markdown links.
+**Summary 1, for the user to read.** Plain prose, shown normally (not in a code block). Each finding gets one short paragraph: tag, verdict, what is wrong, the failure scenario, and the fix direction. Link files as clickable markdown links with repo-relative paths, for example [products.service.ts:42](services/product/src/resources/products/services/products.service.ts#L42). End with one line naming the items that didn't apply.
+
+**Summary 2, for the user to copy.** One markdown code block holding every finding, with the same headings and numbers, ready to paste into GitHub or Linear. Write paths as backticked `path:line`, never as markdown links.
 
 ````markdown
-1. **(new) Block, confirmed.** Category filter ignores unknown slugs (`services/product/src/resources/products/services/products.service.ts:31`)
+**Block**
+
+1. **(new) Confirmed.** Category filter ignores unknown slugs (`services/product/src/resources/products/services/products.service.ts:31`)
    `GET /api/products?category=nope` returns every product instead of an empty page, because the lookup's `undefined` result drops the `where` clause.
    Fix: return an empty page when the slug matches no category.
+
+**Important**
+
 2. ...
+
+**Suggestion**
+
+3. ...
+4. ...
+
+**Pre-existing**
+
+5. ...
 ````
 
-If neither pass has findings, say "No findings" in both summaries, and list what was checked in summary 1. If only the second pass has none, say "No new findings" after the `/code-review` findings.
+If neither pass has findings, say "No findings" in both summaries instead of the headings, and list what was checked in summary 1. If only the second pass has none, add the line "No new findings" after the last finding under the last heading, in both summaries. In summary 1 it comes before the line naming the items that didn't apply.
