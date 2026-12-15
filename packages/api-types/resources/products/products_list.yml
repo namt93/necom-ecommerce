@@ -23,7 +23,7 @@ parameters:
       format: uuid
   - name: search
     in: query
-    description: Matched against the product name. Leading and trailing spaces are removed first.
+    description: Matched against the product name. Leading and trailing spaces are removed first, and the length limits apply to the trimmed term.
     schema:
       type: string
       minLength: 1

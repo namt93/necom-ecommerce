@@ -104,7 +104,7 @@ export interface components {
             offset?: number;
             /** Format: uuid */
             categoryId?: string;
-            /** @description Matched against the product name. Leading and trailing spaces are removed first. */
+            /** @description Matched against the product name. Leading and trailing spaces are removed first, and the length limits apply to the trimmed term. */
             search?: string;
             /** @description Lowest price in whole VND. Must not be above maxPrice. */
             minPrice?: number;
@@ -122,7 +122,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description The request is invalid. For a validation error, `details` lists each invalid field. */
+        /** @description The request is invalid. For a validation error, `details` lists each invalid field. A missing or non-JSON body also gets 400, without `details`. */
         BadRequest: {
             headers: {
                 [name: string]: unknown;
@@ -149,7 +149,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description The request body is not JSON. */
+        /** @description The request body uses an unsupported charset or Content-Encoding. */
         UnsupportedMediaType: {
             headers: {
                 [name: string]: unknown;
@@ -172,7 +172,7 @@ export interface operations {
                 limit?: number;
                 offset?: number;
                 categoryId?: string;
-                /** @description Matched against the product name. Leading and trailing spaces are removed first. */
+                /** @description Matched against the product name. Leading and trailing spaces are removed first, and the length limits apply to the trimmed term. */
                 search?: string;
                 orderBy?: components["schemas"]["ProductOrderBy"];
                 sort?: components["schemas"]["ProductSort"];

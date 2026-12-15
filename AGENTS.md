@@ -53,7 +53,7 @@ AI-agnostic guidance for working in this repository.
   - Workflow: edit the YAML, run `npm run build -w packages/api-types`, and commit the generated `bundled.yml` and `openapi.d.ts` with it. CI rebuilds and fails if they differ from what is committed.
   - Services and the web app import types with `import type { components, paths } from '@ecommerce/api-types/openapi'` and alias the response types from it instead of hand-writing them. Declare it as a `devDependency`, because only types are used.
   - Request validation stays in each service's zod schemas, and the spec states the same rules. Change both together. Nothing checks request rules against the spec, only response types and mounted routes.
-  - The product service has a unit test that fails when a mounted route has no operation in the spec.
+    - The product service has a unit test (`src/app.unit.test.ts`) that walks the routes mounted on the app and fails when one has no operation in the spec, or when a router's mount path matches no spec path. `GET /api/health` is excluded, because every service serves it.
   - `npm run lint:spec -w packages/api-types` runs spectral (`.spectral.yml`) on the bundle. It is not named `lint` because the CI lint step passes `--max-warnings 0` to every workspace's `lint` script, and spectral rejects that flag.
 
 ## Authentication and authorization (planned)

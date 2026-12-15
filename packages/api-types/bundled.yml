@@ -37,7 +37,7 @@ paths:
             format: uuid
         - name: search
           in: query
-          description: Matched against the product name. Leading and trailing spaces are removed first.
+          description: Matched against the product name. Leading and trailing spaces are removed first, and the length limits apply to the trimmed term.
           schema:
             type: string
             minLength: 1
@@ -217,7 +217,7 @@ components:
           type: string
           minLength: 1
           maxLength: 100
-          description: Matched against the product name. Leading and trailing spaces are removed first.
+          description: Matched against the product name. Leading and trailing spaces are removed first, and the length limits apply to the trimmed term.
         minPrice:
           type: integer
           minimum: 0
@@ -247,7 +247,7 @@ components:
           $ref: '#/components/schemas/ProductSort'
   responses:
     BadRequest:
-      description: The request is invalid. For a validation error, `details` lists each invalid field.
+      description: The request is invalid. For a validation error, `details` lists each invalid field. A missing or non-JSON body also gets 400, without `details`.
       content:
         application/json:
           schema:
@@ -265,7 +265,7 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
     UnsupportedMediaType:
-      description: The request body is not JSON.
+      description: The request body uses an unsupported charset or Content-Encoding.
       content:
         application/json:
           schema:

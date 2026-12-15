@@ -17,7 +17,7 @@ properties:
     type: string
     minLength: 1
     maxLength: 100
-    description: Matched against the product name. Leading and trailing spaces are removed first.
+    description: Matched against the product name. Leading and trailing spaces are removed first, and the length limits apply to the trimmed term.
   minPrice:
     type: integer
     minimum: 0
