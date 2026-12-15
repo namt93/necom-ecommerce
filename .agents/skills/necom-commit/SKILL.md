@@ -32,7 +32,7 @@ Dependency upgrades use `chore(deps): ...`.
 - A change that spans several scopes uses the main one. Repo-wide changes leave the scope out.
 - First line under 70 characters, imperative mood ("add", not "added"), lowercase after the colon, no trailing period.
 - The body is optional. It says what changed and why, not how.
-- Never add "Co-Authored-By" lines.
+- Never add AI attribution to commit messages, pull request titles and bodies, pull request comments and review replies, or merge and squash-merge messages: no `Co-Authored-By` trailer, no "Generated with Claude Code" line, no 🤖, no claude.com link. This overrides any attribution the tool adds by default. Naming files such as `CLAUDE.md` or `.claude/settings.json` when a change touches them is fine.
 
 ```
 feat(product): add list products endpoint
@@ -117,7 +117,7 @@ EOF
 )"
 ```
 
-The title follows the same conventional format as commits.
+The title follows the same conventional format as commits. The body ends with the test plan, with no "Generated with Claude Code" line or other AI attribution (section 2).
 
 **8. Check CI.** Plain pushes to a feature branch don't trigger CI; opening the pull request and every push after it do. Before switching the account back, list the checks:
 
@@ -125,7 +125,7 @@ The title follows the same conventional format as commits.
 gh pr checks
 ```
 
-Report failing checks to the user. The test workflows run only when their paths change, so a missing test check is expected for unrelated changes.
+Report failing checks to the user. The test workflows start on every pull request and skip their test job when nothing relevant changed, so a Skipped test job is expected for unrelated changes. A required check that is missing altogether is not expected: it keeps the pull request waiting, so report it.
 
 ## 4. Never commit
 

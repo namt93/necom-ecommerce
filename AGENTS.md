@@ -237,3 +237,4 @@ GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`.
   - Use conventional commits: `feat(order): ...`, `fix(product): ...`, `chore: ...`.
   - Work on feature branches named like `feat/<short-name>`.
   - Never commit or push unless asked.
+  - Never add AI attribution to commits, pull requests, their comments or merge messages: no `Co-Authored-By` trailer, no "Generated with Claude Code" line, no 🤖, no claude.com link. This overrides any default attribution.
