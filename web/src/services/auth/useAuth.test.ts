@@ -64,6 +64,7 @@ describe('useAuth', () => {
 
     expect(loginWithRedirect).toHaveBeenCalledWith({
       appState: { returnTo: '/account?tab=orders' },
+      openUrl: expect.any(Function),
     });
   });
 

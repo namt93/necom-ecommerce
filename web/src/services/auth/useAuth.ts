@@ -6,7 +6,11 @@ export function useAuth(): AuthState {
   const { isAuthenticated, isLoading, user, loginWithRedirect, logout } = useAuth0();
 
   const login = useCallback(
-    (returnTo?: string) => loginWithRedirect({ appState: { returnTo } }),
+    (returnTo?: string) =>
+      loginWithRedirect({
+        appState: { returnTo },
+        openUrl: (url: string) => window.location.replace(url),
+      }),
     [loginWithRedirect]
   );
 
