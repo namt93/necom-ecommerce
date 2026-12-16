@@ -42,6 +42,7 @@ jobs:
       - *setup-node
       - *install
       - run: npm run lint --workspaces --if-present -- --max-warnings 0
+      - run: npm run lint:spec -w packages/api-types
 
   format:
     name: Format
@@ -62,3 +63,4 @@ jobs:
       - *setup-node
       - *install
       - run: npm run build
+      - run: git diff --exit-code packages/api-types

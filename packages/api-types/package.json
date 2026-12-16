@@ -1,0 +1,23 @@
+{
+  "name": "@ecommerce/api-types",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenAPI spec and generated TypeScript types for the HTTP API served under /api",
+  "type": "module",
+  "exports": {
+    "./openapi": {
+      "types": "./openapi.d.ts"
+    },
+    "./bundled.yml": "./bundled.yml"
+  },
+  "scripts": {
+    "build": "REDOCLY_TELEMETRY=off redocly bundle openapi.yml -o bundled.yml && openapi-typescript ./bundled.yml --default-non-nullable false -o ./openapi.d.ts",
+    "lint:spec": "spectral lint ./bundled.yml --fail-severity=warn"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "@redocly/cli": "2.91.0",
+    "@stoplight/spectral-cli": "6.17.1",
+    "openapi-typescript": "7.13.0"
+  }
+}

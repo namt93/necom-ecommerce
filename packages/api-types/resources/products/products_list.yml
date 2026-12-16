@@ -1,0 +1,49 @@
+operationId: products_list
+tags: [Products]
+summary: List products
+description: Returns one page of active products. Use POST /products/search for price, sale and option filters.
+parameters:
+  - name: limit
+    in: query
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 100
+      default: 20
+  - name: offset
+    in: query
+    schema:
+      type: integer
+      minimum: 0
+      default: 0
+  - name: categoryId
+    in: query
+    schema:
+      type: string
+      format: uuid
+  - name: search
+    in: query
+    description: Matched against the product name. Leading and trailing spaces are removed first, and the length limits apply to the trimmed term.
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 100
+  - name: orderBy
+    in: query
+    schema:
+      $ref: ./models/ProductOrderBy.yml
+  - name: sort
+    in: query
+    schema:
+      $ref: ./models/ProductSort.yml
+responses:
+  '200':
+    description: One page of products.
+    content:
+      application/json:
+        schema:
+          $ref: ./models/ProductListResponse.yml
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml

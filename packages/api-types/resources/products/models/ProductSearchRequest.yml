@@ -1,0 +1,46 @@
+type: object
+additionalProperties: false
+properties:
+  limit:
+    type: integer
+    minimum: 1
+    maximum: 100
+    default: 20
+  offset:
+    type: integer
+    minimum: 0
+    default: 0
+  categoryId:
+    type: string
+    format: uuid
+  search:
+    type: string
+    minLength: 1
+    maxLength: 100
+    description: Matched against the product name. Leading and trailing spaces are removed first, and the length limits apply to the trimmed term.
+  minPrice:
+    type: integer
+    minimum: 0
+    maximum: 1000000000
+    description: Lowest price in whole VND. Must not be above maxPrice.
+  maxPrice:
+    type: integer
+    minimum: 0
+    maximum: 1000000000
+    description: Highest price in whole VND.
+  options:
+    type: array
+    maxItems: 20
+    description: Size and colour option value ids. Duplicates are removed before the limit is checked, and ids that do not exist are ignored.
+    items:
+      type: integer
+      minimum: 1
+      maximum: 2147483647
+  onSale:
+    type: boolean
+    enum: [true]
+    description: Only products on sale. The only accepted value is true.
+  orderBy:
+    $ref: ./ProductOrderBy.yml
+  sort:
+    $ref: ./ProductSort.yml

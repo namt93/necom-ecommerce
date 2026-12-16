@@ -1,0 +1,5 @@
+description: The request body uses an unsupported charset or Content-Encoding.
+content:
+  application/json:
+    schema:
+      $ref: ../ErrorResponse.yml

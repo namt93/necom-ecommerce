@@ -1,0 +1,9 @@
+allOf:
+  - $ref: ../../../shared/Pagination.yml
+  - type: object
+    required: [items]
+    properties:
+      items:
+        type: array
+        items:
+          $ref: ./ProductListItem.yml

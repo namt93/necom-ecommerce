@@ -1,0 +1,12 @@
+extends: [spectral:oas]
+rules:
+  info-contact: off
+  operation-tag-defined: error
+  error-responses-are-refs:
+    description: 4xx and 5xx responses must be a $ref to a shared response.
+    severity: error
+    resolved: false
+    given: $.paths[*][*].responses[?(@property.match(/^[45]/))]
+    then:
+      field: $ref
+      function: truthy

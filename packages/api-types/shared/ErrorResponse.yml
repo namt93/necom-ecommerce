@@ -1,0 +1,17 @@
+type: object
+required: [error]
+properties:
+  error:
+    type: string
+    description: Short, generic message.
+  details:
+    type: array
+    description: One entry per invalid field. Only sent for request validation errors.
+    items:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string

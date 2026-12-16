@@ -1,0 +1,24 @@
+type: object
+required: [id, name, category, imagePath, price, salePrice, inStock]
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  category:
+    $ref: ./ProductCategory.yml
+  imagePath:
+    type: string
+    nullable: true
+    description: Relative path of the first image, or null when the product has no image.
+  price:
+    type: integer
+    nullable: true
+    description: Price in whole VND of the cheapest variant, or null when the product has no variants.
+  salePrice:
+    type: integer
+    nullable: true
+    description: Sale price in whole VND of that variant, or null when it is not on sale.
+  inStock:
+    type: boolean

@@ -25,6 +25,7 @@
     "yup": "1.2.0"
   },
   "devDependencies": {
+    "@ecommerce/api-types": "^1.0.0",
     "@eslint/js": "^10.0.1",
     "@tanstack/react-query-devtools": "5.51.23",
     "@testing-library/dom": "10.4.0",

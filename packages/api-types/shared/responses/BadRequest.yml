@@ -1,0 +1,5 @@
+description: The request is invalid. For a validation error, `details` lists each invalid field. A missing or non-JSON body also gets 400, without `details`.
+content:
+  application/json:
+    schema:
+      $ref: ../ErrorResponse.yml

@@ -1,0 +1,5 @@
+description: The request body is larger than 10 kb.
+content:
+  application/json:
+    schema:
+      $ref: ../ErrorResponse.yml
