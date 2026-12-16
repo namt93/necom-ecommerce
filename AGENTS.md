@@ -182,6 +182,7 @@ Only these work today. Don't invent others.
 
 - `npm install`: run at the repo root only.
 - `npm run dev -w services/<name>`, where `<name>` is `user`, `product` or `order`.
+- `npm run dev`: run the user service, the product service and the web app together in one terminal, with prefixed output. Ctrl+C stops all three. Start PostgreSQL first.
 - `docker compose up -d --wait`: start local PostgreSQL. Copy `.env.example` to `.env` first, and each service's `.env.example` to its own `.env`.
 - `docker compose down`: stop it. Add `-v` only to wipe the data, for example after changing database usernames or passwords.
 - `npm run db:migrate -w services/<name>`: run pending migrations from `services/<name>/db/migrations/`.
