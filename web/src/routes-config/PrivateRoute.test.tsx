@@ -1,6 +1,8 @@
 import { Route, Routes, useLocation } from 'react-router';
 import { render, screen } from '@/test/test-utils';
+import { COPY } from '@/constants/copy';
 import { useAuth } from '@/services/auth/useAuth';
+import { authState } from '@/test/auth';
 import { PrivateRoute } from './PrivateRoute';
 
 jest.mock('@/services/auth/useAuth');
@@ -37,7 +39,7 @@ beforeEach(() => {
 
 describe('PrivateRoute', () => {
   it('redirects an anonymous visitor to the login page with the return location', () => {
-    jest.mocked(useAuth).mockReturnValue({ isAuthenticated: false, user: null });
+    jest.mocked(useAuth).mockReturnValue(authState());
 
     renderRoutes('/account?tab=orders');
 
@@ -45,11 +47,18 @@ describe('PrivateRoute', () => {
     expect(screen.queryByText('account page')).not.toBeInTheDocument();
   });
 
+  it('shows a progress bar and neither redirects nor renders the child while auth is loading', () => {
+    jest.mocked(useAuth).mockReturnValue(authState({ isLoading: true }));
+
+    renderRoutes('/account');
+
+    expect(screen.getByRole('progressbar', { name: COPY.loading })).toBeInTheDocument();
+    expect(screen.queryByText('account page')).not.toBeInTheDocument();
+    expect(screen.queryByText(/login page/)).not.toBeInTheDocument();
+  });
+
   it('renders the child for an authenticated visitor', () => {
-    jest.mocked(useAuth).mockReturnValue({
-      isAuthenticated: true,
-      user: { id: 'u1' },
-    });
+    jest.mocked(useAuth).mockReturnValue(authState({ isAuthenticated: true, user: { id: 'u1' } }));
 
     renderRoutes('/account');
 

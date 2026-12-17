@@ -7,7 +7,11 @@ export const COPY = {
   loading: 'Đang tải',
   header: {
     login: 'Đăng nhập',
+    logout: 'Đăng xuất',
     cart: 'Giỏ hàng',
+  },
+  auth: {
+    redirecting: 'Đang chuyển đến trang đăng nhập',
   },
   products: {
     heading: 'Sản phẩm',

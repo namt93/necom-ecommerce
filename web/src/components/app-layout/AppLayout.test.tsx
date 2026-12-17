@@ -1,6 +1,9 @@
 import { Route, Routes } from 'react-router';
 import { render, screen, within } from '@/test/test-utils';
 import { COPY } from '@/constants/copy';
+import { useAuth } from '@/services/auth/useAuth';
+import { authState } from '@/test/auth';
+import userEvent from '@testing-library/user-event';
 import { AppLayout } from './AppLayout';
 
 const renderLayout = () =>
@@ -11,6 +14,13 @@ const renderLayout = () =>
       </Route>
     </Routes>
   );
+
+jest.mock('@/services/auth/useAuth');
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  jest.mocked(useAuth).mockReturnValue(authState());
+});
 
 describe('AppLayout', () => {
   it('links the logo to the home page', () => {
@@ -39,5 +49,23 @@ describe('AppLayout', () => {
 
     expect(screen.getByText('home content')).toBeInTheDocument();
     expect(screen.getByText(COPY.footer)).toBeInTheDocument();
+  });
+
+  it('shows a logout button instead of the login link when signed in', async () => {
+    const state = authState({ isAuthenticated: true, user: { id: 'u1' } });
+    jest.mocked(useAuth).mockReturnValue(state);
+    renderLayout();
+
+    const header = screen.getByRole('banner');
+    expect(within(header).queryByRole('link', { name: COPY.header.login })).not.toBeInTheDocument();
+    await userEvent.click(within(header).getByRole('button', { name: COPY.header.logout }));
+
+    expect(state.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no logout button when anonymous', () => {
+    renderLayout();
+
+    expect(screen.queryByRole('button', { name: COPY.header.logout })).not.toBeInTheDocument();
   });
 });

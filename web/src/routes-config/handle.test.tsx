@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router';
 import { render, screen } from '@/test/test-utils';
 import { useAuth } from '@/services/auth/useAuth';
+import { authState } from '@/test/auth';
 import { RenderRoutes } from './handle';
 import type { AppRoute } from './types';
 
@@ -47,7 +48,7 @@ const renderAt = (route: string) => render(<RenderRoutes routes={TEST_ROUTES} />
 
 beforeEach(() => {
   jest.resetAllMocks();
-  jest.mocked(useAuth).mockReturnValue({ isAuthenticated: false, user: null });
+  jest.mocked(useAuth).mockReturnValue(authState());
 });
 
 describe('RenderRoutes', () => {
@@ -73,10 +74,7 @@ describe('RenderRoutes', () => {
   });
 
   it('renders a login-required route for an authenticated visitor', () => {
-    jest.mocked(useAuth).mockReturnValue({
-      isAuthenticated: true,
-      user: { id: 'u1' },
-    });
+    jest.mocked(useAuth).mockReturnValue(authState({ isAuthenticated: true, user: { id: 'u1' } }));
 
     renderAt('/account');
 

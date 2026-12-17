@@ -8,6 +8,8 @@ servers:
 tags:
   - name: Products
     description: Browse and search the product catalog.
+  - name: Users
+    description: The signed-in user's profile.
 paths:
   /products:
     get:
@@ -89,7 +91,32 @@ paths:
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/ServerError'
+  /users/me:
+    get:
+      operationId: users_me
+      tags:
+        - Users
+      summary: Get the current user
+      description: Returns the user that owns the access token. The first call for a token subject creates the user with the `customer` role.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The current user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     ProductOrderBy:
       type: string
@@ -245,6 +272,28 @@ components:
           $ref: '#/components/schemas/ProductOrderBy'
         sort:
           $ref: '#/components/schemas/ProductSort'
+    CurrentUser:
+      type: object
+      required:
+        - id
+        - role
+        - displayName
+        - avatarUrl
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - customer
+            - admin
+        displayName:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
   responses:
     BadRequest:
       description: The request is invalid. For a validation error, `details` lists each invalid field. A missing or non-JSON body also gets 400, without `details`.
@@ -266,6 +315,16 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     UnsupportedMediaType:
       description: The request body uses an unsupported charset or Content-Encoding.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: The access token is missing, invalid or expired. The `WWW-Authenticate` header tells the client why.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
       content:
         application/json:
           schema:

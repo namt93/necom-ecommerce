@@ -18,7 +18,7 @@ AI-agnostic guidance for working in this repository.
 - Use Stripe test-mode keys only (`sk_test_...`).
 - Never log passwords, JWTs, Stripe secrets, or customer personal data (emails, addresses, phone numbers).
 - Validate all input at service boundaries.
-- We never store or handle passwords; Auth0 does (planned). Never add a password column or password hashing to a service.
+- We never store or handle passwords; Auth0 does. Never add a password column or password hashing to a service.
 - Never handle card data. Stripe Checkout's hosted page collects it.
 - Stripe webhook:
   - Verify the `Stripe-Signature` header against the raw request body.
@@ -40,8 +40,8 @@ AI-agnostic guidance for working in this repository.
 - Orders store a snapshot of the product name and price at purchase time.
 - Product images: the database stores only a relative `path` (for example `images/products/ao-thun-nam/01.jpg`), never a full URL. The web app builds the URL as `VITE_ASSET_BASE` + `/` + path. Locally the files live in `web/public/images/products/<category-slug>/NN.jpg` (JPEG, 900x1200, 3:4, under about 200 KB, credits in `web/IMAGE_CREDITS.md`) and the base is empty. For S3 later, upload the same keys (`aws s3 sync web/public/images s3://<bucket>/images`) and set `VITE_ASSET_BASE` to the bucket or CloudFront URL. The seed gives each product up to 3 images from its category's folder, rotating through them. A category with no files (`imageCount: 0` in `db/fake-data/data/catalog.ts`) gets no image rows, so its cards show the placeholder.
 - API gateway (planned): NGINX on port 8080. It handles routing, TLS, security headers and rate limiting. It doesn't do authentication.
-- Until the gateway exists, the web app reaches services through Vite's dev proxy (`server.proxy` in `web/vite.config.ts`). Only `/api/products` is proxied so far, to port 3012 with the path unchanged, because the product service serves everything under `/api` (for example `/api/health`, `/api/products`). Add one entry per service as the web app starts calling it.
-- `packages/shared` is for plumbing only: logger, errors, and the types services send each other. Never put business logic, database models or token verification in it. Token verification lives in each service (see "Authentication and authorization (planned)").
+- Until the gateway exists, the web app reaches services through Vite's dev proxy (`server.proxy` in `web/vite.config.ts`). `/api/products` is proxied to port 3012 and `/api/users` to port 3013, each with the path unchanged, because the services serve everything under `/api` (for example `/api/health`, `/api/products`, `/api/users/me`). Add one entry per service as the web app starts calling it.
+- `packages/shared` is for plumbing only: logger, errors, and the types services send each other. Never put business logic, database models or token verification in it. Token verification lives in each service (see "Authentication and authorization").
 - `packages/flags` is for feature flags:
   - Declare every flag in the definitions file, with a safe default of `false`.
   - Services use `isEnabled(flag, { userId })`. The web app uses `useFlag`.
@@ -56,9 +56,9 @@ AI-agnostic guidance for working in this repository.
     - The product service has a unit test (`src/app.unit.test.ts`) that walks the routes mounted on the app and fails when one has no operation in the spec, or when a router's mount path matches no spec path. `GET /api/health` is excluded, because every service serves it.
   - `npm run lint:spec -w packages/api-types` runs spectral (`.spectral.yml`) on the bundle. It is not named `lint` because the CI lint step passes `--max-warnings 0` to every workspace's `lint` script, and spectral rejects that flag.
 
-## Authentication and authorization (planned)
+## Authentication and authorization
 
-All of this is planned. Nothing is built, and Auth0 isn't set up.
+Built so far: the user service verifies Auth0 tokens and serves `GET /api/users/me`, and the web app logs in with the Auth0 SPA SDK. The order and product services don't verify tokens yet, and there is no `requireAdmin` yet.
 
 - Auth0 does authentication: it stores and hashes passwords, handles social login, password reset and email verification, and issues tokens. Our services never see, store or hash a password.
 - Each service verifies the Auth0 access token itself with `express-oauth2-jwt-bearer`: signature (through the issuer's JWKS), issuer, audience and expiry. Each service that verifies tokens installs `express-oauth2-jwt-bearer` itself, reads `AUTH0_ISSUER_BASE_URL` and `AUTH0_AUDIENCE` in its own `config.ts`, and keeps its own copy of the verification setup in `src/middleware/`:
@@ -66,7 +66,7 @@ All of this is planned. Nothing is built, and Auth0 isn't set up.
   - `require-sub.ts`: returns the verified token's `sub`, or throws an unauthorized error.
   - `auth-error-handler.ts`: turns the library's 401 and 403 errors into a generic JSON body, `{ "error": "Unauthorized" }` or `{ "error": "Forbidden" }`, keeps the `WWW-Authenticate` header, and never includes messages, tokens or claims.
   - The copies are security-sensitive and must stay identical. A fix to one is applied to all.
-  - They are built in the user service first, then copied into the order service and the product service (only its admin routes use them) when each needs them.
+  - They exist in the user service first (`services/user/src/middleware/`), and are copied into the order service and the product service (only its admin routes use them) when each needs them.
   - Move them into a shared package only if the copies start to drift apart or a fourth service needs them.
 - There is no `X-User-Id` header. A service reads the user from the verified token.
 - The user id is the token's `sub`, never the email. Tables that point at a user store `user_id` as the `sub` text.
@@ -76,7 +76,8 @@ All of this is planned. Nothing is built, and Auth0 isn't set up.
   - Customer endpoints don't call the user service.
   - Permission checks in the web app (`loginRequired`, route permissions) only hide UI. The server always enforces.
 - The user service handles profile, roles, later saved addresses, and `GET /users/me/flags`. It doesn't register users, log them in, hash passwords or issue JWTs.
-- Web token storage is undecided. The Auth0 SPA SDK manages tokens. Keeping them in memory (the SDK default) is the safer choice. Keeping refresh tokens in `localStorage` is a conscious trade-off against XSS. Decide when login is built.
+- Web token storage: the Auth0 SPA SDK manages tokens, with `cacheLocation="localstorage"` and `useRefreshTokens`, so a page reload keeps the user logged in. This is a conscious trade-off: script injected by an XSS bug could read the tokens. Keep refresh token rotation turned on for the `necom-web` application in the Auth0 dashboard, and keep the app free of XSS (never render untrusted HTML). The in-memory default was rejected because a reload logs the user out, and the SDK's iframe fallback fails when third-party cookies are blocked (the tenant isn't on a custom domain).
+- Local setup: put the real values in the gitignored `services/user/.env` (`AUTH0_ISSUER_BASE_URL`, `AUTH0_AUDIENCE`) and `web/.env` (`VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`). The user service doesn't start without the first two. The audience is `https://api.necom.local`.
 
 ## Service folder layout
 
@@ -142,16 +143,16 @@ db/
 
     ```
     main.tsx                entry: createRoot, StrictMode, <App />
-    App.tsx                 providers: QueryClient (+ devtools) > StyledEngineProvider > ThemeProvider > ErrorBoundary > CssBaseline > BrowserRouter > <Root />
-    config.ts               reads import.meta.env (VITE_ASSET_BASE). VITE_ variables are public, never put secrets in them
-    routes/                 page-level views, default exports (Root.tsx, not-found.tsx, products/)
+    App.tsx                 providers: QueryClient (+ devtools) > StyledEngineProvider > ThemeProvider > ErrorBoundary > CssBaseline > BrowserRouter > AuthProvider > <Root />
+    config.ts               reads import.meta.env (VITE_ASSET_BASE, VITE_AUTH0_DOMAIN, VITE_AUTH0_CLIENT_ID, VITE_AUTH0_AUDIENCE). VITE_ variables are public, never put secrets in them
+    routes/                 page-level views, default exports (Root.tsx, not-found.tsx, login/, products/)
     routes-config/          the route table: routes.tsx (ROUTES), types.ts (AppRoute), handle.tsx (RenderRoutes, renderRoute), PrivateRoute.tsx
     modules/<feature>/      multi-file features embedded in routes: index.ts (single entry), components/, hooks/
     components/<name>/      shared generic UI, one folder per component
     hooks/                  generic hooks (useDebouncedValue)
     services/request.ts     axios instance, apiUrls, typed get, AppQueryOptions
     services/api/<resource>/index.ts   TanStack hooks (useQuery<Resource>), no bare fetchers
-    services/auth/useAuth.ts           the only thing callers use for auth state
+    services/auth/                     useAuth.ts is the only thing callers use for auth state. AuthProvider.tsx wraps the Auth0 SDK, token.ts holds the access token provider that the request interceptor reads
     config/routeNames.ts    ROUTE_NAMES path constants
     constants/copy.ts       every user-visible string
     theme/theme.ts          MUI createTheme
@@ -168,12 +169,12 @@ db/
     - Use Material UI directly. No custom design-system package or wrapper library.
     - Tests use Jest 30 with ts-jest (Babel `babel-preset-vite` turns `import.meta.env` into `process.env`), `jest-environment-jsdom`, React Testing Library, user-event, jest-dom and msw 1. The config is `web/jest.config.cjs`. Tests sit next to the code (`*.test.ts(x)`), use the Jest globals (`describe`, `it`, `expect`, `jest`) without importing them, and render through `@/test/test-utils`. Test files are type-checked by `tsconfig.test.json` and excluded from `tsconfig.app.json`.
     - Component tests mock your own hooks (`jest.mock('@/services/api/products')`), never TanStack Query. Data hooks in `services/api/` are tested with the real TanStack Query and an msw handler (`server.use(rest.get(...))` from `@/test/server`). Unhandled requests fail the test.
-  - Login (planned): not built yet. There are four seams, so login changes only their insides:
-    1. `useAuth()` in `services/auth/useAuth.ts` returns `{ isAuthenticated, user }` and is anonymous-only today. Callers depend on this hook only.
-    2. `renderRoute` wraps a route in `PrivateRoute` when `loginRequired` is true. `PrivateRoute` redirects to `ROUTE_NAMES.login` with `state.returnTo`. No route uses it yet.
-    3. `ROUTE_NAMES.login` is `/login`. There is no login page yet. The header's account icon links to it, and the cart icon links to `ROUTE_NAMES.cart` (`/cart`). Both land on the not-found page until those pages exist.
-    4. `services/request.ts` exports the axios instance, so a request interceptor can attach a token.
-       When login arrives: `useAuth` wraps the Auth0 SPA SDK, a login page is added to `ROUTES`, and the request interceptor attaches the access token. Nothing else changes. For token storage, see "Authentication and authorization (planned)".
+  - Login: built on four seams, so callers only ever use the first one:
+    1. `useAuth()` in `services/auth/useAuth.ts` wraps the Auth0 SPA SDK and returns `{ isAuthenticated, isLoading, user, login, logout }`. `user.id` is the token's `sub`.
+    2. `renderRoute` wraps a route in `PrivateRoute` when `loginRequired` is true. `PrivateRoute` shows a progress bar while auth loads, and redirects an anonymous visitor to `ROUTE_NAMES.login` with `state.returnTo`. No route uses it yet.
+    3. `ROUTE_NAMES.login` is `/login`. The login page (`routes/login/`) starts the Auth0 redirect and returns to `state.returnTo` afterwards. The header's account icon links to it and turns into a logout button when signed in. The cart icon links to `ROUTE_NAMES.cart` (`/cart`) and lands on the not-found page until that page exists.
+    4. `services/request.ts` has a request interceptor that attaches the access token as a bearer header to every request when there is one, and sends the request without it otherwise. The first caller of a protected endpoint (for example `GET /api/users/me`) should only enable its query when `isAuthenticated`, and handle a 401 by sending the user to login.
+    - `AuthProvider` sits inside `BrowserRouter` so its redirect callback can navigate. Token storage: see "Authentication and authorization".
 
 ## Commands
 
@@ -181,6 +182,7 @@ Only these work today. Don't invent others.
 
 - `npm install`: run at the repo root only.
 - `npm run dev -w services/<name>`, where `<name>` is `user`, `product` or `order`.
+- `npm run dev`: run the user service, the product service and the web app together in one terminal, with prefixed output. Ctrl+C stops all three. Start PostgreSQL first.
 - `docker compose up -d --wait`: start local PostgreSQL. Copy `.env.example` to `.env` first, and each service's `.env.example` to its own `.env`.
 - `docker compose down`: stop it. Add `-v` only to wipe the data, for example after changing database usernames or passwords.
 - `npm run db:migrate -w services/<name>`: run pending migrations from `services/<name>/db/migrations/`.
@@ -221,7 +223,7 @@ GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`.
 
 ## Current status
 
-- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search) and `POST /products/search` (the same, plus price range, on sale and size or colour options, all sent in the JSON body), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, sub, role, display name, avatar URL); `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with the login seams in place but no login. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
+- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search) and `POST /products/search` (the same, plus price range, on sale and size or colour options, all sent in the JSON body), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, sub, role, display name, avatar URL); `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with Auth0 login and logout (the web app has no caller of `GET /api/users/me` yet). The user service verifies Auth0 tokens (`src/middleware/`) and serves `GET /api/users/me`, which creates the user with role `customer` on first call. The spec has `/users/me`. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
 - Product filter rules:
   - Only in-stock variants count for the price filter, `onSale` and the card price. With `options`, only in-stock variants that match them count.
   - A product with nothing in stock counts all its variants, so it stays listed at its price. Selecting any `options` hides it.
@@ -230,12 +232,12 @@ GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`.
   - The filters live only in the body of `POST /products/search`. `GET /products` rejects them.
 - Planned next, in order:
   1. Product service and the product pages (in progress: detail endpoint, categories endpoint, category filter, and a way to list the option values and price bounds, because `POST /products/search` takes option value ids and they differ between databases)
-  2. Auth0 login: the web app logs in, services verify tokens
+  2. Auth0 login: copy the token verification into the order and product services when they need it, and add the first web caller of `GET /api/users/me`
   3. User service: profile and roles
   4. Order service: cart, then checkout, then Stripe
   5. NGINX gateway
 - Later: feature flags, and Terraform under `infra/terraform/`.
-- Only `web/` and `services/product` have a test runner (user and order don't). Don't reference a runner elsewhere as if it exists. CI is described in "CI".
+- Only `web/` and `services/product` have a test runner (user and order don't). So the user service's `findOrCreate` and the `200` path of `GET /api/users/me` have no tests yet. Don't reference a runner elsewhere as if it exists. CI is described in "CI".
 
 ## Working style
 
