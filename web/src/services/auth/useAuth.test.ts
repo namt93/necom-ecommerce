@@ -77,4 +77,15 @@ describe('useAuth', () => {
 
     expect(logout).toHaveBeenCalledWith({ logoutParams: { returnTo: window.location.origin } });
   });
+
+  it('clears the login retry guard on logout', async () => {
+    logout.mockResolvedValue(undefined);
+    mockAuth0({ isAuthenticated: true, user: { sub: 'auth0|abc' } });
+    sessionStorage.setItem('necom:login-retry', 'true');
+
+    const { result } = renderHook(() => useAuth());
+    await result.current.logout();
+
+    expect(sessionStorage.getItem('necom:login-retry')).toBeNull();
+  });
 });

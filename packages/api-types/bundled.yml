@@ -97,7 +97,7 @@ paths:
       tags:
         - Users
       summary: Get the current user
-      description: Returns the user that owns the access token. The first call for a token subject creates the user with the `customer` role.
+      description: Returns the user that owns the access token. The first call for a token subject reads the account's profile from the identity provider and creates the user with the `customer` role.
       security:
         - bearerAuth: []
       responses:
@@ -111,6 +111,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
 components:
   securitySchemes:
     bearerAuth:
@@ -277,6 +279,7 @@ components:
       required:
         - id
         - role
+        - email
         - displayName
         - avatarUrl
       properties:
@@ -288,6 +291,8 @@ components:
           enum:
             - customer
             - admin
+        email:
+          type: string
         displayName:
           type: string
           nullable: true
@@ -325,6 +330,12 @@ components:
         WWW-Authenticate:
           schema:
             type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    BadGateway:
+      description: An upstream service failed or returned unusable data. Retry the request later.
       content:
         application/json:
           schema:

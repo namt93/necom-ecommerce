@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
+import { LOGIN_RETRY_KEY } from '@/constants/auth';
 import type { AuthState } from '@/types/auth';
 
 export function useAuth(): AuthState {
@@ -14,10 +15,10 @@ export function useAuth(): AuthState {
     [loginWithRedirect]
   );
 
-  const signOut = useCallback(
-    () => logout({ logoutParams: { returnTo: window.location.origin } }),
-    [logout]
-  );
+  const signOut = useCallback(() => {
+    sessionStorage.removeItem(LOGIN_RETRY_KEY);
+    return logout({ logoutParams: { returnTo: window.location.origin } });
+  }, [logout]);
 
   return {
     isAuthenticated,

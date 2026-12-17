@@ -1,7 +1,7 @@
 operationId: users_me
 tags: [Users]
 summary: Get the current user
-description: Returns the user that owns the access token. The first call for a token subject creates the user with the `customer` role.
+description: Returns the user that owns the access token. The first call for a token subject reads the account's profile from the identity provider and creates the user with the `customer` role.
 security:
   - bearerAuth: []
 responses:
@@ -15,3 +15,5 @@ responses:
     $ref: ../../shared/responses/Unauthorized.yml
   '500':
     $ref: ../../shared/responses/ServerError.yml
+  '502':
+    $ref: ../../shared/responses/BadGateway.yml
