@@ -14,28 +14,28 @@ import { Product } from './product.model.js';
 export class ProductVariant extends Model {
   @PrimaryKey
   @Column(DataType.UUID)
-  id!: string;
+  declare id: string;
 
   @ForeignKey(() => Product)
   @Column(DataType.UUID)
-  productId!: string;
+  declare productId: string;
 
   @Column(DataType.STRING(64))
-  sku!: string;
+  declare sku: string;
 
   @Column(DataType.STRING(255))
-  name!: string;
+  declare name: string;
 
   @Column(DataType.INTEGER)
-  price!: number;
+  declare price: number;
 
   @AllowNull
   @Column(DataType.INTEGER)
-  salePrice!: number | null;
+  declare salePrice: number | null;
 
   @Column(DataType.INTEGER)
-  stock!: number;
+  declare stock: number;
 
   @BelongsTo(() => Product)
-  product!: Product;
+  declare product: Product;
 }

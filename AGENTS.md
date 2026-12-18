@@ -124,6 +124,7 @@ db/
 ## Code conventions
 
 - TypeScript strict mode. No `any`. Give function parameters explicit types.
+- Sequelize model columns and associations are `declare name: Type;`, never `name!: Type;`. Sequelize fills them in, and `declare` emits no code. No lint rule enforces this. `@typescript-eslint/no-non-null-assertion` bans `value!` on expressions only.
 - Services are ESM with `NodeNext` module resolution, so relative imports must end in `.js` (for example `import { app } from './app.js'`).
 - Express 5 forwards errors from async handlers to the error middleware. Don't wrap handlers in try/catch just to call `next(err)`.
 - Naming:

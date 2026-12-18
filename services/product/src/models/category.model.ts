@@ -5,14 +5,14 @@ import { Product } from './product.model.js';
 export class Category extends Model {
   @PrimaryKey
   @Column(DataType.UUID)
-  id!: string;
+  declare id: string;
 
   @Column(DataType.STRING(255))
-  name!: string;
+  declare name: string;
 
   @Column(DataType.STRING(255))
-  slug!: string;
+  declare slug: string;
 
   @HasMany(() => Product)
-  products!: Product[];
+  declare products: Product[];
 }
