@@ -18,32 +18,32 @@ import { ProductVariant } from './product-variant.model.js';
 export class Product extends Model {
   @PrimaryKey
   @Column(DataType.UUID)
-  id!: string;
+  declare id: string;
 
   @ForeignKey(() => Category)
   @Column(DataType.UUID)
-  categoryId!: string;
+  declare categoryId: string;
 
   @Column(DataType.STRING(255))
-  name!: string;
+  declare name: string;
 
   @AllowNull
   @Column(DataType.TEXT)
-  description!: string | null;
+  declare description: string | null;
 
   @Column(DataType.BOOLEAN)
-  isActive!: boolean;
+  declare isActive: boolean;
 
   @CreatedAt
   @Column(DataType.DATE)
-  createdAt!: Date;
+  declare createdAt: Date;
 
   @BelongsTo(() => Category)
-  category!: Category;
+  declare category: Category;
 
   @HasMany(() => ProductVariant)
-  variants!: ProductVariant[];
+  declare variants: ProductVariant[];
 
   @HasMany(() => ProductImage)
-  images!: ProductImage[];
+  declare images: ProductImage[];
 }
