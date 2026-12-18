@@ -15,6 +15,7 @@ apiClient.interceptors.request.use(async (requestConfig) => {
 
 export const apiUrls = {
   products: '/api/products',
+  currentUser: '/api/users/me',
 } as const;
 
 export async function get<T>(url: string, params?: object, signal?: AbortSignal): Promise<T> {

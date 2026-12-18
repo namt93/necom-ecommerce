@@ -35,7 +35,7 @@ AI-agnostic guidance for working in this repository.
   - `services/order`: port 3011
 - Database per service. A service touches only its own database and never reads another service's tables.
   - Locally, one PostgreSQL container (`docker-compose.yml`, port 6001) holds `user_db`, `product_db` and `order_db`. Each database has its own login role, and a role can't connect to the other databases.
-- Services talk to each other only over REST. Put every call to another service in the calling service's `src/clients/` folder.
+- Services talk to each other only over REST. Put every call to another service, and the user service's call to Auth0's `/userinfo`, in the calling service's `src/clients/` folder.
 - Only the Order service talks to Stripe. Cart and payments are modules inside the Order service, not separate services.
 - Orders store a snapshot of the product name and price at purchase time.
 - Product images: the database stores only a relative `path` (for example `images/products/ao-thun-nam/01.jpg`), never a full URL. The web app builds the URL as `VITE_ASSET_BASE` + `/` + path. Locally the files live in `web/public/images/products/<category-slug>/NN.jpg` (JPEG, 900x1200, 3:4, under about 200 KB, credits in `web/IMAGE_CREDITS.md`) and the base is empty. For S3 later, upload the same keys (`aws s3 sync web/public/images s3://<bucket>/images`) and set `VITE_ASSET_BASE` to the bucket or CloudFront URL. The seed gives each product up to 3 images from its category's folder, rotating through them. A category with no files (`imageCount: 0` in `db/fake-data/data/catalog.ts`) gets no image rows, so its cards show the placeholder.
@@ -71,7 +71,10 @@ Built so far: the user service verifies Auth0 tokens and serves `GET /api/users/
 - There is no `X-User-Id` header. A service reads the user from the verified token.
 - The user id is the token's `sub`, never the email. Tables that point at a user store `user_id` as the `sub` text.
 - Ownership checks live in each service. Every query on user-owned data (cart, orders, addresses) filters by `sub`, and a foreign resource returns 404.
-- Roles live in the user service: a `users` table keyed by `sub`, with `role` `customer` or `admin`. The row is created (role `customer`) the first time someone calls `GET /users/me`.
+- Roles live in the user service: a `users` table keyed by `auth_id` (the token's `sub`), with `role` `customer` or `admin`. The row is created (role `customer`) the first time someone calls `GET /users/me`, and only after Auth0's `/userinfo` (called with the caller's token) returns an email.
+  - The email goes in `users.email`, `NOT NULL` and not unique, because the same email can arrive under different `sub`s. Name and picture from userinfo fill the display name and avatar URL when present.
+  - If userinfo fails or has no email, no row is created and the response is `502` with the generic body `{ "error": "Bad gateway" }`. The next call retries. If userinfo rejects the token, add a Post-Login Action that puts the email in a token claim.
+  - An existing row is returned with no Auth0 call, so a changed email at Auth0 is not synced.
   - Admin-only endpoints (managing the catalog) ask the user service for the role through the calling service's `src/clients/` (`GET /users/me`, forwarding the caller's token). If the user service is unreachable, deny the request. Every admin check goes through one `requireAdmin` middleware in the service that has admin endpoints (the product service first), at `src/middleware/requireAdmin.ts`, using that service's user-service client. Routes never read roles or call the user service themselves. `requireAdmin` stays in the service, not in `packages/shared`; extract a generic part only if a second service needs admin checks. It caches the role in memory by `sub` for 30 to 60 seconds, so a burst of admin requests makes one call, and never caches a failure as an allow. A demoted admin keeps access for at most the cache lifetime, which is acceptable.
   - Customer endpoints don't call the user service.
   - Permission checks in the web app (`loginRequired`, route permissions) only hide UI. The server always enforces.
@@ -109,13 +112,13 @@ db/
 
 - Group code by resource, then by layer, inside `resources/`.
 - Product service tests use Jest with ts-jest and supertest (the web app uses Jest too, see the web app section). Jest globals (`describe`, `it`, `expect`, `jest`) need no import. `*.unit.test.ts` sit next to the code they test, `*.e2e.test.ts` sit in `models/` and `routes/`. `src/test/catalog.ts` holds the e2e fixtures. Tests are excluded from the build (`tsconfig.build.json`).
-- Add `src/clients/` only when a service first calls another service (Order will call Product).
+- Add `src/clients/` only when a service first calls another service (Order will call Product). The user service already has `src/clients/auth0-userinfo.ts`, a call to Auth0 rather than to another service, and the same rule puts it there.
 
 ## Database migrations
 
 - Each service has its own `db/` folder, database and migrations, as in the layout above. Nothing is shared between services.
 - `db:migrate` runs `runSQLMigrations`, then the pending `.ts` migrations through umzug. `runSQLMigrations` loads the baseline SQL file only into an empty database. If the `public` schema already has tables, it logs that and skips it. The SQL file has no `BEGIN` or `COMMIT`, because the runner applies it in one transaction.
-- The baseline file is frozen once applied. Never edit it. Every later schema change is a new `<YYYYMMDDHHmmss>-<name>.ts` migration with both `up` and `down`.
+- The baseline file is frozen once applied. Never edit it. Every later schema change is a new `<YYYYMMDDHHmmss>-<name>.ts` migration with both `up` and `down`. One-off exception: `users.email` and the rename of `users.sub` to `users.auth_id` went into the user service's baseline directly, because `user_db` had no data and was rebuilt from scratch, so they have no migration.
 - Each migration runs in its own transaction. It exports `up({ sequelize, transaction })` and `down({ sequelize, transaction })` (type `MigrationContext`), and must pass `transaction` to every query. There is no transaction around the whole batch, so a failure rolls back only the migration that failed, and the umzug tracking table stays accurate.
 - Scripts: `npm run db:migrate -w services/<name>` runs pending migrations. `npm run db:migrate:undo -w services/<name>` reverts only the last applied `.ts` migration. The baseline can't be undone. To reset a local database, use `docker compose down -v`.
 - To reset a local database and reseed it, run `docker compose down -v`, then `docker compose up -d --wait`, `npm run db:migrate -w services/product`, `npm run db:migrate -w services/user` and `npm run db:seed -w services/product`.
@@ -152,7 +155,7 @@ db/
     hooks/                  generic hooks (useDebouncedValue)
     services/request.ts     axios instance, apiUrls, typed get, AppQueryOptions
     services/api/<resource>/index.ts   TanStack hooks (useQuery<Resource>), no bare fetchers
-    services/auth/                     useAuth.ts is the only thing callers use for auth state. AuthProvider.tsx wraps the Auth0 SDK, token.ts holds the access token provider that the request interceptor reads
+    services/auth/                     useAuth.ts is the only thing callers use for auth state. AuthProvider.tsx wraps the Auth0 SDK, token.ts holds the access token provider that the request interceptor reads, useSyncCurrentUser.ts calls `GET /api/users/me` after login (mounted in routes/Root.tsx)
     config/routeNames.ts    ROUTE_NAMES path constants
     constants/copy.ts       every user-visible string
     theme/theme.ts          MUI createTheme
@@ -173,7 +176,7 @@ db/
     1. `useAuth()` in `services/auth/useAuth.ts` wraps the Auth0 SPA SDK and returns `{ isAuthenticated, isLoading, user, login, logout }`. `user.id` is the token's `sub`.
     2. `renderRoute` wraps a route in `PrivateRoute` when `loginRequired` is true. `PrivateRoute` shows a progress bar while auth loads, and redirects an anonymous visitor to `ROUTE_NAMES.login` with `state.returnTo`. No route uses it yet.
     3. `ROUTE_NAMES.login` is `/login`. The login page (`routes/login/`) starts the Auth0 redirect and returns to `state.returnTo` afterwards. The header's account icon links to it and turns into a logout button when signed in. The cart icon links to `ROUTE_NAMES.cart` (`/cart`) and lands on the not-found page until that page exists.
-    4. `services/request.ts` has a request interceptor that attaches the access token as a bearer header to every request when there is one, and sends the request without it otherwise. The first caller of a protected endpoint (for example `GET /api/users/me`) should only enable its query when `isAuthenticated`, and handle a 401 by sending the user to login.
+    4. `services/request.ts` has a request interceptor that attaches the access token as a bearer header to every request when there is one, and sends the request without it otherwise. The first caller of a protected endpoint should only enable its query when `isAuthenticated`, and handle a 401 by sending the user to login. That caller exists: `useQueryCurrentUser` in `services/api/users` fetches `GET /api/users/me` (no retry on 401), and `useSyncCurrentUser`, mounted in `routes/Root.tsx`, sends the user to login once on a 401, guarded by a sessionStorage flag that a successful response clears, so a bad token can't loop. A 502 never redirects.
     - `AuthProvider` sits inside `BrowserRouter` so its redirect callback can navigate. Token storage: see "Authentication and authorization".
 
 ## Commands
@@ -223,7 +226,7 @@ GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`.
 
 ## Current status
 
-- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search) and `POST /products/search` (the same, plus price range, on sale and size or colour options, all sent in the JSON body), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, sub, role, display name, avatar URL); `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with Auth0 login and logout (the web app has no caller of `GET /api/users/me` yet). The user service verifies Auth0 tokens (`src/middleware/`) and serves `GET /api/users/me`, which creates the user with role `customer` on first call. The spec has `/users/me`. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
+- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search) and `POST /products/search` (the same, plus price range, on sale and size or colour options, all sent in the JSON body), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, auth_id, role, email, display name, avatar URL); `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with Auth0 login and logout, and after login it calls `GET /api/users/me`. The user service verifies Auth0 tokens (`src/middleware/`) and serves `GET /api/users/me`, which on first call reads the email from Auth0's `/userinfo` and creates the user with role `customer`, or answers `502` and creates nothing. The spec has `/users/me`, whose `CurrentUser` has `email`, and its `502` response. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
 - Product filter rules:
   - Only in-stock variants count for the price filter, `onSale` and the card price. With `options`, only in-stock variants that match them count.
   - A product with nothing in stock counts all its variants, so it stays listed at its price. Selecting any `options` hides it.
@@ -232,12 +235,12 @@ GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`.
   - The filters live only in the body of `POST /products/search`. `GET /products` rejects them.
 - Planned next, in order:
   1. Product service and the product pages (in progress: detail endpoint, categories endpoint, category filter, and a way to list the option values and price bounds, because `POST /products/search` takes option value ids and they differ between databases)
-  2. Auth0 login: copy the token verification into the order and product services when they need it, and add the first web caller of `GET /api/users/me`
+  2. Auth0 login: copy the token verification into the order and product services when they need it
   3. User service: profile and roles
   4. Order service: cart, then checkout, then Stripe
   5. NGINX gateway
 - Later: feature flags, and Terraform under `infra/terraform/`.
-- Only `web/` and `services/product` have a test runner (user and order don't). So the user service's `findOrCreate` and the `200` path of `GET /api/users/me` have no tests yet. Don't reference a runner elsewhere as if it exists. CI is described in "CI".
+- Only `web/` and `services/product` have a test runner (user and order don't). So the user service's `getCurrentUser`, the userinfo client and `GET /api/users/me` have no tests yet. Don't reference a runner elsewhere as if it exists. CI is described in "CI".
 
 ## Working style
 
