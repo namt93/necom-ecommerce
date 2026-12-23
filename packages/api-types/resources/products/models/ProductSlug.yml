@@ -1,0 +1,5 @@
+type: string
+minLength: 1
+maxLength: 255
+pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+description: Lowercase words joined by hyphens, set when the product is created and never changed. Unique across products.

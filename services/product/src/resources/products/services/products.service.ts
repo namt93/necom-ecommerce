@@ -24,6 +24,7 @@ const toListItem = (row: ProductListRow): ProductListItem => {
   const cheapest = findCheapestVariant(row.variants);
   return {
     id: row.id,
+    slug: row.slug,
     name: row.name,
     category: row.category,
     imagePath: row.images[0]?.path ?? null,

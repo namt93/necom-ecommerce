@@ -1,0 +1,10 @@
+type: object
+required: [path, optionValueId]
+properties:
+  path:
+    type: string
+    description: Relative path of the image.
+  optionValueId:
+    type: integer
+    nullable: true
+    description: The colour option value this image shows, as an id from the product's options, or null when the image fits every colour.

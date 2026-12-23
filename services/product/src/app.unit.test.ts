@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { app } from './app.js';
 
 jest.mock('./resources/products/controllers/index.js', () => ({
+  getProductHandler: jest.fn(),
   listProductsHandler: jest.fn(),
   searchProductsHandler: jest.fn(),
 }));

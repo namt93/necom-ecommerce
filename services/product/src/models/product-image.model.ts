@@ -1,4 +1,5 @@
 import {
+  AllowNull,
   BelongsTo,
   Column,
   DataType,
@@ -24,6 +25,10 @@ export class ProductImage extends Model {
 
   @Column(DataType.INTEGER)
   declare position: number;
+
+  @AllowNull
+  @Column(DataType.INTEGER)
+  declare optionValueId: number | null;
 
   @BelongsTo(() => Product)
   declare product: Product;

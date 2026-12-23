@@ -67,16 +67,18 @@ export async function createCategory(
 export async function createProduct(input: {
   categoryId: string;
   name: string;
+  slug?: string;
   isActive?: boolean;
   createdAt?: Date;
 }): Promise<string> {
   const row = await insert(
-    `INSERT INTO products (category_id, name, is_active, created_at)
-    VALUES (:categoryId, :name, :isActive, COALESCE(:createdAt, now()))
+    `INSERT INTO products (category_id, name, slug, is_active, created_at)
+    VALUES (:categoryId, :name, :slug, :isActive, COALESCE(:createdAt, now()))
     RETURNING id`,
     {
       categoryId: input.categoryId,
       name: input.name,
+      slug: input.slug ?? `product-${randomUUID()}`,
       isActive: input.isActive ?? true,
       createdAt: input.createdAt ?? null,
     }
@@ -84,7 +86,11 @@ export async function createProduct(input: {
   return String(row.id);
 }
 
-export async function createOptionValue(typeName: string, value: string): Promise<number> {
+export async function createOptionValue(
+  typeName: string,
+  value: string,
+  hexCode: string | null = null
+): Promise<number> {
   const type = await insert(
     `INSERT INTO option_types (name) VALUES (:typeName)
     ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
@@ -92,10 +98,10 @@ export async function createOptionValue(typeName: string, value: string): Promis
     { typeName }
   );
   const row = await insert(
-    `INSERT INTO option_values (option_type_id, value) VALUES (:typeId, :value)
+    `INSERT INTO option_values (option_type_id, value, hex_code) VALUES (:typeId, :value, :hexCode)
     ON CONFLICT (option_type_id, value) DO UPDATE SET value = EXCLUDED.value
     RETURNING id`,
-    { typeId: type.id, value }
+    { typeId: type.id, value, hexCode }
   );
   return Number(row.id);
 }
@@ -134,14 +140,16 @@ export async function createImage(input: {
   productId: string;
   path: string;
   position?: number;
+  optionValueId?: number;
 }): Promise<void> {
   await sequelize.query(
-    'INSERT INTO product_images (product_id, path, position) VALUES (:productId, :path, :position)',
+    'INSERT INTO product_images (product_id, path, position, option_value_id) VALUES (:productId, :path, :position, :optionValueId)',
     {
       replacements: {
         productId: input.productId,
         path: input.path,
         position: input.position ?? 0,
+        optionValueId: input.optionValueId ?? null,
       },
     }
   );

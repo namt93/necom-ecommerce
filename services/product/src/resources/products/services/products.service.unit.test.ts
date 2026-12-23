@@ -18,6 +18,7 @@ const category = { id: 'c-1', name: 'Áo thun nam', slug: 'ao-thun-nam' };
 
 const makeRow = (overrides: Partial<ProductListRow> = {}): ProductListRow => ({
   id: 'p-1',
+  slug: 'ao-thun',
   name: 'Áo thun',
   category,
   images: [],
@@ -81,13 +82,14 @@ describe('products service', () => {
       expect(result.items.map((item) => item.id)).toEqual(['b', 'a']);
     });
 
-    it('maps id, name and category and leaves out the description', async () => {
+    it('maps id, slug, name and category and leaves out the description', async () => {
       const item = await itemFor(
-        makeRow({ id: 'p-9', name: 'Áo sơ mi', variants: [variant(100000)] })
+        makeRow({ id: 'p-9', slug: 'ao-so-mi', name: 'Áo sơ mi', variants: [variant(100000)] })
       );
 
       expect(item).toEqual({
         id: 'p-9',
+        slug: 'ao-so-mi',
         name: 'Áo sơ mi',
         category,
         imagePath: null,
@@ -275,6 +277,7 @@ describe('products service', () => {
         items: [
           {
             id: 'p-1',
+            slug: 'ao-thun',
             name: 'Áo thun',
             category,
             imagePath: null,

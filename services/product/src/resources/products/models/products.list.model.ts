@@ -18,6 +18,7 @@ export type ProductListFilters = {
 
 export type ProductListRow = {
   id: string;
+  slug: string;
   name: string;
   category: { id: string; name: string; slug: string };
   images: { path: string }[];
@@ -92,7 +93,7 @@ export async function findActiveProducts(
         ...(onSale ? [cheapestVariantOnSale(hasOptions)] : []),
       ],
     },
-    attributes: ['id', 'name'],
+    attributes: ['id', 'slug', 'name'],
     include: [
       {
         model: Category,
@@ -133,6 +134,7 @@ export async function findActiveProducts(
     total: count,
     rows: rows.map((product) => ({
       id: product.id,
+      slug: product.slug,
       name: product.name,
       category: {
         id: product.category.id,

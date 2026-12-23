@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/products/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a product
+         * @description Returns one active product with its images, size and colour options and variants. An inactive or unknown slug is a 404.
+         */
+        get: operations["products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/me": {
         parameters: {
             query?: never;
@@ -86,6 +106,8 @@ export interface components {
             /** @description Maximum number of items in one page. */
             limit: number;
         };
+        /** @description Lowercase words joined by hyphens, set when the product is created and never changed. Unique across products. */
+        ProductSlug: string;
         ProductCategory: {
             /** Format: uuid */
             id: string;
@@ -95,6 +117,7 @@ export interface components {
         ProductListItem: {
             /** Format: uuid */
             id: string;
+            slug: components["schemas"]["ProductSlug"];
             name: string;
             category: components["schemas"]["ProductCategory"];
             /** @description Relative path of the first image, or null when the product has no image. */
@@ -140,6 +163,49 @@ export interface components {
             orderBy?: components["schemas"]["ProductOrderBy"];
             sort?: components["schemas"]["ProductSort"];
         };
+        ProductImage: {
+            /** @description Relative path of the image. */
+            path: string;
+            /** @description The colour option value this image shows, as an id from the product's options, or null when the image fits every colour. */
+            optionValueId: number | null;
+        };
+        ProductDetailOptionValue: {
+            id: number;
+            value: string;
+            /** @description Colour as */
+            hexCode: string | null;
+        };
+        ProductDetailOption: {
+            id: number;
+            name: string;
+            values: components["schemas"]["ProductDetailOptionValue"][];
+        };
+        ProductDetailVariant: {
+            /** Format: uuid */
+            id: string;
+            sku: string;
+            /** @description Price in whole VND. */
+            price: number;
+            /** @description Sale price in whole VND, or null when it is not on sale. */
+            salePrice: number | null;
+            inStock: boolean;
+            /** @description The variant's value for each option type, as ids from the product's options. */
+            optionValueIds: number[];
+        };
+        ProductDetail: {
+            /** Format: uuid */
+            id: string;
+            slug: components["schemas"]["ProductSlug"];
+            name: string;
+            description: string | null;
+            category: components["schemas"]["ProductCategory"];
+            /** @description Ordered by position. Empty when the product has no image. */
+            images: components["schemas"]["ProductImage"][];
+            /** @description The option types this product's variants use, with only the values they use. */
+            options: components["schemas"]["ProductDetailOption"][];
+            /** @description Empty when the product has no variants. */
+            variants: components["schemas"]["ProductDetailVariant"][];
+        };
         CurrentUser: {
             /** Format: uuid */
             id: string;
@@ -179,6 +245,15 @@ export interface components {
         };
         /** @description The request body uses an unsupported charset or Content-Encoding. */
         UnsupportedMediaType: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description The resource does not exist. */
+        NotFound: {
             headers: {
                 [name: string]: unknown;
             };
@@ -259,6 +334,31 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    products_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["schemas"]["ProductSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["ServerError"];
         };
     };

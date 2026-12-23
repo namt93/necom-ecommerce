@@ -22,7 +22,7 @@ export type SpecialProduct = {
   marker: SpecialMarker;
 };
 
-export type CatalogColor = { value: string; code: string };
+export type CatalogColor = { value: string; code: string; hexCode: string };
 
 export const SUFFIX_PLACEHOLDER = '{suffix}';
 
@@ -34,8 +34,9 @@ export const SIZE_OPTION = {
 export const COLOR_OPTION: { name: string; values: CatalogColor[] } = {
   name: 'Màu sắc',
   values: [
-    { value: 'Đen', code: 'BLK' },
-    { value: 'Trắng', code: 'WHT' },
+    { value: 'Đen', code: 'BLK', hexCode: '#1A1A1A' },
+    { value: 'Trắng', code: 'WHT', hexCode: '#FFFFFF' },
+    { value: 'Xám', code: 'GRY', hexCode: '#9AA0A6' },
   ],
 };
 
