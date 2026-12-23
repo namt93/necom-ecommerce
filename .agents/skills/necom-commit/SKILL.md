@@ -95,17 +95,16 @@ EOF
 git push -u origin feat/product-catalog
 ```
 
-**7. Create the pull request.** `gh` defaults to a different account on this machine, so check it first.
+**7. Create the pull request.** `~/.zshrc` exports `GITHUB_TOKEN` for another account, and `gh` uses that variable before its saved logins. Run every `gh` command as `env -u GITHUB_TOKEN gh ...`, which unsets the variable for that one command so `gh` uses the saved `namt93` login. Don't run `gh auth switch`, and don't edit `~/.zshrc`.
 
 ```bash
-gh auth status
-gh auth switch -u namt93
+env -u GITHUB_TOKEN gh auth status
 ```
 
-Only switch if the active account is not `namt93`, and switch back afterwards.
+The active account must be `namt93`. If it isn't, stop and tell the user.
 
 ```bash
-gh pr create --base main --title "feat(product): add list products endpoint" --body "$(cat <<'EOF'
+env -u GITHUB_TOKEN gh pr create --base main --title "feat(product): add list products endpoint" --body "$(cat <<'EOF'
 ## Summary
 - Add `GET /products` with pagination
 - Add product list repository query
@@ -119,10 +118,10 @@ EOF
 
 The title follows the same conventional format as commits. The body ends with the test plan, with no "Generated with Claude Code" line or other AI attribution (section 2).
 
-**8. Check CI.** Plain pushes to a feature branch don't trigger CI; opening the pull request and every push after it do. Before switching the account back, list the checks:
+**8. Check CI.** Plain pushes to a feature branch don't trigger CI; opening the pull request and every push after it do. List the checks:
 
 ```bash
-gh pr checks
+env -u GITHUB_TOKEN gh pr checks
 ```
 
 Report failing checks to the user. The test workflows start on every pull request and skip their test job when nothing relevant changed, so a Skipped test job is expected for unrelated changes. A required check that is missing altogether is not expected: it keeps the pull request waiting, so report it.
