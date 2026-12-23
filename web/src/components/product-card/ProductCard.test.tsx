@@ -1,3 +1,4 @@
+import { Route, Routes, useLocation } from 'react-router';
 import { fireEvent, render, screen } from '@/test/test-utils';
 import { COPY } from '@/constants/copy';
 import { getByPrice } from '@/test/price';
@@ -10,6 +11,7 @@ jest.mock('@/config', () => ({
 
 const makeProduct = (overrides: Partial<ProductListItem> = {}): ProductListItem => ({
   id: 'p1',
+  slug: 'ao-thun-oversize',
   name: 'Áo thun oversize',
   category: { id: 'c1', name: 'Áo thun', slug: 'ao-thun' },
   imagePath: 'products/ao-thun.jpg',
@@ -18,6 +20,11 @@ const makeProduct = (overrides: Partial<ProductListItem> = {}): ProductListItem 
   inStock: true,
   ...overrides,
 });
+
+function LocationState() {
+  const { state } = useLocation();
+  return <p data-testid="state">{JSON.stringify(state)}</p>;
+}
 
 describe('ProductCard', () => {
   it('shows the name and the category', () => {
@@ -33,6 +40,28 @@ describe('ProductCard', () => {
     const image = screen.getByRole('img', { name: 'Áo thun oversize' });
     expect(image).toHaveAttribute('src', 'https://cdn.example.com/products/ao-thun.jpg');
     expect(image).toHaveAttribute('loading', 'lazy');
+  });
+
+  it('links to the product detail page', () => {
+    render(<ProductCard product={makeProduct({ slug: 'ao-thun-abc' })} />);
+
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/products/ao-thun-abc');
+  });
+
+  it('remembers the list query string for the way back', () => {
+    render(
+      <Routes>
+        <Route path="/" element={<ProductCard product={makeProduct()} />} />
+        <Route path="/products/:slug" element={<LocationState />} />
+      </Routes>,
+      { route: '/?search=%C3%A1o&page=3' }
+    );
+
+    fireEvent.click(screen.getByRole('link'));
+
+    expect(screen.getByTestId('state')).toHaveTextContent(
+      '{"listSearch":"?search=%C3%A1o&page=3"}'
+    );
   });
 
   it('shows the normal price', () => {

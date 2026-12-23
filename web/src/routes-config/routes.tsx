@@ -2,6 +2,7 @@ import { AppLayout } from '@/components/app-layout/AppLayout';
 import { ROUTE_NAMES } from '@/config/routeNames';
 import LoginPage from '@/routes/login';
 import NotFound from '@/routes/not-found';
+import ProductDetailPage from '@/routes/product-detail';
 import ProductListPage from '@/routes/products';
 import type { AppRoute } from '@/routes-config/types';
 
@@ -12,6 +13,7 @@ export const ROUTES: AppRoute[] = [
     component: AppLayout,
     routes: [
       { path: ROUTE_NAMES.home, key: 'products', component: ProductListPage },
+      { path: ROUTE_NAMES.product, key: 'product', component: ProductDetailPage },
       { path: ROUTE_NAMES.login, key: 'login', component: LoginPage },
       { path: '*', key: 'not-found', component: NotFound },
     ],

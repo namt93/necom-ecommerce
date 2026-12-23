@@ -1,5 +1,5 @@
 import { Card, CardContent, Skeleton } from '@mui/material';
-import { PRODUCT_IMAGE_ASPECT_RATIO } from '@/components/product-card/ProductCard';
+import { PRODUCT_IMAGE_ASPECT_RATIO } from '@/components/product-image/ProductImage';
 import { COPY } from '@/constants/copy';
 import { ProductGridList } from '@/modules/product-list/components/ProductGridList';
 import { PAGE_SIZE } from '@/modules/product-list/hooks/useProductListParams';

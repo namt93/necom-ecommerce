@@ -45,4 +45,14 @@ describe('PriceTag', () => {
     expect(getByPrice(1000000).tagName).toBe('DEL');
     expect(screen.queryByText(/^-\d+%$/)).not.toBeInTheDocument();
   });
+
+  it('shows a larger price when the size is large', () => {
+    const { rerender } = render(<PriceTag price={199000} salePrice={null} size="large" />);
+    expect(getByPrice(199000).tagName).toBe('H4');
+
+    rerender(<PriceTag price={200000} salePrice={150000} size="large" />);
+    expect(getByPrice(150000).tagName).toBe('H4');
+    expect(getByPrice(200000).tagName).toBe('DEL');
+    expect(screen.getByText(COPY.products.discount(25))).toBeInTheDocument();
+  });
 });
