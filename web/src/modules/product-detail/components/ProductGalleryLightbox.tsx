@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import {
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
@@ -45,6 +45,10 @@ export function ProductGalleryLightbox({ name, images, index, onIndexChange, onC
     if (event.key === 'ArrowRight') step(1);
   };
 
+  const handleBackdropClick = (event: MouseEvent) => {
+    if (event.target === event.currentTarget) onClose();
+  };
+
   return (
     <Dialog
       open
@@ -83,7 +87,11 @@ export function ProductGalleryLightbox({ name, images, index, onIndexChange, onC
           <ChevronRightIcon fontSize="large" />
         </ArrowButton>
       )}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+      <Box
+        data-testid="lightbox-backdrop"
+        onClick={handleBackdropClick}
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}
+      >
         <Box
           sx={{
             width: `min(100%, calc((100dvh - ${LIGHTBOX_VERTICAL_PADDING}px) * ${IMAGE_WIDTH_PER_HEIGHT}))`,

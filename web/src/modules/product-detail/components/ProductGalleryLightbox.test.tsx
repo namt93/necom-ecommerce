@@ -67,6 +67,22 @@ describe('ProductGalleryLightbox', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it('closes when the empty space around the image is clicked', async () => {
+    const { onClose } = setup(0);
+
+    await userEvent.click(screen.getByTestId('lightbox-backdrop'));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open when the image itself is clicked', async () => {
+    const { onClose } = setup(0);
+
+    await userEvent.click(screen.getByRole('img', { name: 'Áo' }));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('has no arrows and ignores the arrow keys with one image', async () => {
     const { onIndexChange } = setup(0, [{ path: 'images/a.jpg' }]);
 
