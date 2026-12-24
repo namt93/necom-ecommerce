@@ -1,7 +1,7 @@
 import {
   CATEGORIES,
   COLOR_OPTION,
-  IMAGES_PER_PRODUCT,
+  IMAGES_PER_COLOR,
   PRICE_ROUNDING,
   SALE_EVERY,
   SALE_PERCENT,
@@ -10,6 +10,7 @@ import {
   SPECIAL_PRODUCTS,
   SUFFIX_PLACEHOLDER,
   type CatalogCategory,
+  type CatalogColor,
   type SpecialMarker,
 } from './data/catalog.js';
 import { slugify } from '../../src/utils/slugify.js';
@@ -168,6 +169,12 @@ export class Seeder {
     return plans;
   }
 
+  productColors(plan: ProductPlan): CatalogColor[] {
+    return plan.product.markers.has('multiColor')
+      ? COLOR_OPTION.values
+      : COLOR_OPTION.values.slice(0, 1);
+  }
+
   variantPlans(plan: ProductPlan, productId: string): VariantPlan[] {
     const { category, product, categoryIndex, position } = plan;
     if (product.markers.has('noVariants')) {
@@ -182,7 +189,7 @@ export class Seeder {
     const soldOut = product.markers.has('soldOut');
 
     return SIZE_OPTION.values.flatMap((size, sizeIndex) =>
-      COLOR_OPTION.values.map((color, colorIndex) => {
+      this.productColors(plan).map((color, colorIndex) => {
         const slot =
           categoryIndex * STOCK_SLOTS_PER_CATEGORY +
           position * STOCK_SLOTS_PER_PRODUCT +
@@ -206,25 +213,24 @@ export class Seeder {
 
   imageRows(plan: ProductPlan, productId: string, optionValueIds: Map<string, number>): ImageRow[] {
     const { category, product, position } = plan;
-    const linkToColors = !product.markers.has('noVariants');
     if (product.markers.has('noImages') || category.imageCount === 0) {
       return [];
     }
-    return Array.from(
-      { length: Math.min(IMAGES_PER_PRODUCT, category.imageCount) },
-      (_, index) => ({
-        productId,
-        path: imagePath(category, ((position + index) % category.imageCount) + 1),
-        position: index,
-        optionValueId: linkToColors
-          ? lookup(
-              optionValueIds,
-              optionValueKey(
-                COLOR_OPTION.name,
-                COLOR_OPTION.values[index % COLOR_OPTION.values.length].value
-              )
-            )
-          : null,
+    const imagesPerColor = Math.min(IMAGES_PER_COLOR, category.imageCount);
+    const colors: (CatalogColor | null)[] = product.markers.has('noVariants')
+      ? [null]
+      : this.productColors(plan);
+    return colors.flatMap((color, colorIndex) =>
+      Array.from({ length: imagesPerColor }, (_, imageIndex) => {
+        const index = colorIndex * imagesPerColor + imageIndex;
+        return {
+          productId,
+          path: imagePath(category, ((position + index) % category.imageCount) + 1),
+          position: index,
+          optionValueId: color
+            ? lookup(optionValueIds, optionValueKey(COLOR_OPTION.name, color.value))
+            : null,
+        };
       })
     );
   }

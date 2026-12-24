@@ -14,7 +14,7 @@ export type CatalogCategory = {
   imageCount: number;
 };
 
-export type SpecialMarker = 'inactive' | 'noVariants' | 'noImages' | 'soldOut';
+export type SpecialMarker = 'inactive' | 'noVariants' | 'noImages' | 'soldOut' | 'multiColor';
 
 export type SpecialProduct = {
   categorySlug: string;
@@ -40,7 +40,7 @@ export const COLOR_OPTION: { name: string; values: CatalogColor[] } = {
   ],
 };
 
-export const IMAGES_PER_PRODUCT = 3;
+export const IMAGES_PER_COLOR = 3;
 
 export const SALE_EVERY = 3;
 
@@ -157,5 +157,35 @@ export const SPECIAL_PRODUCTS: SpecialProduct[] = [
     categorySlug: 'ao-thun-nam',
     productSlug: 'v-neck-modal',
     marker: 'soldOut',
+  },
+  {
+    categorySlug: 'ao-thun-nam',
+    productSlug: 'basic-cotton',
+    marker: 'multiColor',
+  },
+  {
+    categorySlug: 'ao-thun-nam',
+    productSlug: 'oversize-linen',
+    marker: 'multiColor',
+  },
+  {
+    categorySlug: 'ao-khoac-the-thao-nam',
+    productSlug: 'windbreaker-nylon',
+    marker: 'multiColor',
+  },
+  {
+    categorySlug: 'ao-khoac-the-thao-nam',
+    productSlug: 'hoodie-fleece',
+    marker: 'multiColor',
+  },
+  {
+    categorySlug: 'ao-so-mi-nam',
+    productSlug: 'oxford-cotton',
+    marker: 'multiColor',
+  },
+  {
+    categorySlug: 'ao-so-mi-nam',
+    productSlug: 'classic-linen',
+    marker: 'multiColor',
   },
 ];
