@@ -13,18 +13,18 @@ import { Product } from './product.model.js';
 export class ProductImage extends Model {
   @PrimaryKey
   @Column(DataType.UUID)
-  id!: string;
+  declare id: string;
 
   @ForeignKey(() => Product)
   @Column(DataType.UUID)
-  productId!: string;
+  declare productId: string;
 
   @Column(DataType.TEXT)
-  path!: string;
+  declare path: string;
 
   @Column(DataType.INTEGER)
-  position!: number;
+  declare position: number;
 
   @BelongsTo(() => Product)
-  product!: Product;
+  declare product: Product;
 }
