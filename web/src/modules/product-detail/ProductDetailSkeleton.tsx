@@ -1,6 +1,7 @@
 import { Box, Skeleton, Stack } from '@mui/material';
 import { PRODUCT_IMAGE_ASPECT_RATIO } from '@/components/product-image/ProductImage';
 import { COPY } from '@/constants/copy';
+import { GALLERY_WIDTH } from '@/constants/gallery';
 import { ProductDetailLayout } from '@/modules/product-detail/components/ProductDetailLayout';
 
 export function ProductDetailSkeleton() {
@@ -10,9 +11,8 @@ export function ProductDetailSkeleton() {
         gallery={
           <Skeleton
             variant="rectangular"
-            width="100%"
             height="auto"
-            sx={{ aspectRatio: PRODUCT_IMAGE_ASPECT_RATIO }}
+            sx={{ aspectRatio: PRODUCT_IMAGE_ASPECT_RATIO, mx: 'auto', width: GALLERY_WIDTH }}
           />
         }
         summary={

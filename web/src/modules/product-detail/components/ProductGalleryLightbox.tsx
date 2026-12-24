@@ -93,7 +93,7 @@ export function ProductGalleryLightbox({ name, images, index, onIndexChange, onC
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
         <Box
           sx={{
-            width: `min(100%, calc((100vh - ${LIGHTBOX_VERTICAL_PADDING}px) * ${IMAGE_WIDTH_PER_HEIGHT}))`,
+            width: `min(100%, calc((100dvh - ${LIGHTBOX_VERTICAL_PADDING}px) * ${IMAGE_WIDTH_PER_HEIGHT}))`,
             aspectRatio: PRODUCT_IMAGE_ASPECT_RATIO,
           }}
         >

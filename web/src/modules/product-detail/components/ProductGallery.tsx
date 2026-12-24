@@ -3,12 +3,10 @@ import { ButtonBase, Stack } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { ProductImage } from '@/components/product-image/ProductImage';
 import { COPY } from '@/constants/copy';
+import { GALLERY_WIDTH } from '@/constants/gallery';
 import { ProductGalleryLightbox } from './ProductGalleryLightbox';
 
 const THUMBNAIL_COLUMNS = 5;
-const GALLERY_VIEWPORT_OFFSET = 180;
-const GALLERY_HEIGHT_PER_WIDTH = 1.6;
-const GALLERY_MIN_WIDTH = 320;
 
 const MainImageButton = styled(ButtonBase)({
   display: 'block',
@@ -52,7 +50,7 @@ function GalleryContent({ name, images }: Props) {
       role="group"
       sx={{
         mx: 'auto',
-        width: `min(100%, max(${GALLERY_MIN_WIDTH}px, calc((100vh - ${GALLERY_VIEWPORT_OFFSET}px) / ${GALLERY_HEIGHT_PER_WIDTH})))`,
+        width: GALLERY_WIDTH,
       }}
     >
       {hasImages ? (
