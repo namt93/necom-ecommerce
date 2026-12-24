@@ -37,6 +37,7 @@ describe('ProductGallery', () => {
 
     expect(screen.getAllByRole('img')).toHaveLength(1);
     expect(screen.getByRole('img', { name: COPY.products.noImage })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: COPY.productDetail.gallery })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -62,7 +63,7 @@ describe('ProductGallery', () => {
   });
 
   describe('full-screen view', () => {
-    const dialog = () => screen.getByRole('dialog');
+    const dialog = () => screen.getByRole('dialog', { name: COPY.productDetail.gallery });
 
     it('opens on the large image at the current image', async () => {
       render(<ProductGallery name="Áo" images={IMAGES} />);

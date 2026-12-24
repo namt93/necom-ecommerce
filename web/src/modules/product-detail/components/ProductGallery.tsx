@@ -42,10 +42,7 @@ function GalleryContent({ name, images }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  if (images.length === 0) {
-    return <ProductImage path={null} alt={name} />;
-  }
-
+  const hasImages = images.length > 0;
   const showThumbnails = images.length > 1;
 
   return (
@@ -55,17 +52,19 @@ function GalleryContent({ name, images }: Props) {
       role="group"
       sx={{
         mx: 'auto',
-        width: {
-          md: `min(100%, max(${GALLERY_MIN_WIDTH}px, calc((100vh - ${GALLERY_VIEWPORT_OFFSET}px) / ${GALLERY_HEIGHT_PER_WIDTH})))`,
-        },
+        width: `min(100%, max(${GALLERY_MIN_WIDTH}px, calc((100vh - ${GALLERY_VIEWPORT_OFFSET}px) / ${GALLERY_HEIGHT_PER_WIDTH})))`,
       }}
     >
-      <MainImageButton
-        aria-label={COPY.productDetail.zoomImage}
-        onClick={() => setLightboxIndex(activeIndex)}
-      >
-        <ProductImage path={images[activeIndex].path} alt={name} loading="eager" />
-      </MainImageButton>
+      {hasImages ? (
+        <MainImageButton
+          aria-label={COPY.productDetail.zoomImage}
+          onClick={() => setLightboxIndex(activeIndex)}
+        >
+          <ProductImage path={images[activeIndex].path} alt={name} loading="eager" />
+        </MainImageButton>
+      ) : (
+        <ProductImage path={null} alt={name} />
+      )}
       {showThumbnails && (
         <Thumbnails>
           {images.map((image, index) => (

@@ -25,6 +25,12 @@ const setup = (index: number, images = IMAGES) => {
 };
 
 describe('ProductGalleryLightbox', () => {
+  it('is a dialog named after the gallery', () => {
+    setup(0);
+
+    expect(screen.getByRole('dialog', { name: COPY.productDetail.gallery })).toBeInTheDocument();
+  });
+
   it('shows the image at the index with its position', () => {
     setup(1);
 
