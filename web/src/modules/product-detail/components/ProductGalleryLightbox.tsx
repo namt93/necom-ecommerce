@@ -5,11 +5,26 @@ import {
   Close as CloseIcon,
 } from '@mui/icons-material';
 import { Box, Dialog, IconButton, Typography } from '@mui/material';
+import { styled } from '@mui/material/styles';
 import { PRODUCT_IMAGE_ASPECT_RATIO, ProductImage } from '@/components/product-image/ProductImage';
 import { COPY } from '@/constants/copy';
 
 const LIGHTBOX_VERTICAL_PADDING = 32;
 const IMAGE_WIDTH_PER_HEIGHT = 0.75;
+const ARROW_OFFSET = 16;
+
+const ArrowButton = styled(IconButton, {
+  shouldForwardProp: (prop) => prop !== 'side',
+})<{ side: 'left' | 'right' }>(({ side }) => ({
+  position: 'absolute',
+  [side]: ARROW_OFFSET,
+  top: '50%',
+  transform: 'translateY(-50%)',
+  color: 'white',
+  backgroundColor: 'rgba(0, 0, 0, 0.4)',
+  zIndex: 1,
+  '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.6)' },
+}));
 
 export interface Props {
   name: string;
@@ -55,40 +70,18 @@ export function ProductGalleryLightbox({ name, images, index, onIndexChange, onC
         <CloseIcon fontSize="large" />
       </IconButton>
       {showArrows && (
-        <IconButton
+        <ArrowButton
+          side="left"
           aria-label={COPY.productDetail.previousImage}
           onClick={() => step(-1)}
-          sx={{
-            position: 'absolute',
-            left: 16,
-            top: '50%',
-            transform: 'translateY(-50%)',
-            color: 'common.white',
-            bgcolor: 'rgba(0, 0, 0, 0.4)',
-            '&:hover': { bgcolor: 'rgba(0, 0, 0, 0.6)' },
-            zIndex: 1,
-          }}
         >
           <ChevronLeftIcon fontSize="large" />
-        </IconButton>
+        </ArrowButton>
       )}
       {showArrows && (
-        <IconButton
-          aria-label={COPY.productDetail.nextImage}
-          onClick={() => step(1)}
-          sx={{
-            position: 'absolute',
-            right: 16,
-            top: '50%',
-            transform: 'translateY(-50%)',
-            color: 'common.white',
-            bgcolor: 'rgba(0, 0, 0, 0.4)',
-            '&:hover': { bgcolor: 'rgba(0, 0, 0, 0.6)' },
-            zIndex: 1,
-          }}
-        >
+        <ArrowButton side="right" aria-label={COPY.productDetail.nextImage} onClick={() => step(1)}>
           <ChevronRightIcon fontSize="large" />
-        </IconButton>
+        </ArrowButton>
       )}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
         <Box
