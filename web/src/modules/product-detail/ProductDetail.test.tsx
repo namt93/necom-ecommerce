@@ -135,7 +135,8 @@ describe('ProductDetail', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Áo khoác Daily Wear' })
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('img', { name: 'Áo khoác Daily Wear' })).toHaveLength(2);
+    expect(screen.getAllByRole('img', { name: 'Áo khoác Daily Wear' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Xem ảnh \d+ trên 2$/ })).toHaveLength(2);
     expect(screen.getByRole('link', { name: COPY.productDetail.backToList })).toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: COPY.productDetail.quickBuy })

@@ -1,19 +1,36 @@
+import { useState } from 'react';
+import { ButtonBase, Stack } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { ProductImage } from '@/components/product-image/ProductImage';
 import { COPY } from '@/constants/copy';
+import { ProductGalleryLightbox } from './ProductGalleryLightbox';
 
-const Grid = styled('ul', {
-  shouldForwardProp: (prop) => prop !== 'multiple',
-})<{ multiple: boolean }>(({ theme, multiple }) => ({
+const THUMBNAIL_COLUMNS = 5;
+const GALLERY_VIEWPORT_OFFSET = 180;
+const GALLERY_HEIGHT_PER_WIDTH = 1.6;
+const GALLERY_MIN_WIDTH = 320;
+
+const MainImageButton = styled(ButtonBase)({
+  display: 'block',
+  width: '100%',
+  cursor: 'zoom-in',
+});
+
+const Thumbnails = styled('ul')(({ theme }) => ({
   display: 'grid',
   gap: theme.spacing(1),
-  gridTemplateColumns: 'minmax(0, 1fr)',
+  gridTemplateColumns: `repeat(${THUMBNAIL_COLUMNS}, minmax(0, 1fr))`,
   listStyle: 'none',
   margin: 0,
   padding: 0,
-  [theme.breakpoints.up('sm')]: {
-    gridTemplateColumns: multiple ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
-  },
+}));
+
+const ThumbnailButton = styled(ButtonBase, {
+  shouldForwardProp: (prop) => prop !== 'active',
+})<{ active: boolean }>(({ theme, active }) => ({
+  display: 'block',
+  width: '100%',
+  border: `2px solid ${active ? theme.palette.primary.main : 'transparent'}`,
 }));
 
 export interface Props {
@@ -21,20 +38,72 @@ export interface Props {
   images: { path: string }[];
 }
 
+function GalleryContent({ name, images }: Props) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  if (images.length === 0) {
+    return <ProductImage path={null} alt={name} />;
+  }
+
+  const showThumbnails = images.length > 1;
+
+  return (
+    <Stack
+      spacing={1}
+      aria-label={COPY.productDetail.gallery}
+      role="group"
+      sx={{
+        mx: 'auto',
+        width: {
+          md: `min(100%, max(${GALLERY_MIN_WIDTH}px, calc((100vh - ${GALLERY_VIEWPORT_OFFSET}px) / ${GALLERY_HEIGHT_PER_WIDTH})))`,
+        },
+      }}
+    >
+      <MainImageButton
+        aria-label={COPY.productDetail.zoomImage}
+        onClick={() => setLightboxIndex(activeIndex)}
+      >
+        <ProductImage path={images[activeIndex].path} alt={name} loading="eager" />
+      </MainImageButton>
+      {showThumbnails && (
+        <Thumbnails>
+          {images.map((image, index) => (
+            <li key={image.path}>
+              <ThumbnailButton
+                active={index === activeIndex}
+                aria-label={COPY.productDetail.showImage(index + 1, images.length)}
+                aria-current={index === activeIndex}
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => {
+                  setActiveIndex(index);
+                  setLightboxIndex(index);
+                }}
+              >
+                <ProductImage path={image.path} alt="" />
+              </ThumbnailButton>
+            </li>
+          ))}
+        </Thumbnails>
+      )}
+      {lightboxIndex !== null && (
+        <ProductGalleryLightbox
+          name={name}
+          images={images}
+          index={lightboxIndex}
+          onIndexChange={(index) => {
+            setLightboxIndex(index);
+            setActiveIndex(index);
+          }}
+          onClose={() => setLightboxIndex(null)}
+        />
+      )}
+    </Stack>
+  );
+}
+
 export function ProductGallery({ name, images }: Props) {
   return (
-    <Grid aria-label={COPY.productDetail.gallery} multiple={images.length > 1}>
-      {images.length === 0 ? (
-        <li>
-          <ProductImage path={null} alt={name} />
-        </li>
-      ) : (
-        images.map((image, index) => (
-          <li key={image.path}>
-            <ProductImage path={image.path} alt={name} loading={index === 0 ? 'eager' : 'lazy'} />
-          </li>
-        ))
-      )}
-    </Grid>
+    <GalleryContent key={images.map((image) => image.path).join('|')} name={name} images={images} />
   );
 }
