@@ -15,30 +15,30 @@ export class User extends Model {
   @PrimaryKey
   @Default(DataType.UUIDV4)
   @Column(DataType.UUID)
-  id!: string;
+  declare id: string;
 
   @Column(DataType.STRING(255))
-  authId!: string;
+  declare authId: string;
 
   @Column(DataType.STRING(20))
-  role!: 'customer' | 'admin';
+  declare role: 'customer' | 'admin';
 
   @Column(DataType.STRING(255))
-  email!: string;
+  declare email: string;
 
   @AllowNull
   @Column(DataType.STRING(255))
-  displayName!: string | null;
+  declare displayName: string | null;
 
   @AllowNull
   @Column(DataType.TEXT)
-  avatarUrl!: string | null;
+  declare avatarUrl: string | null;
 
   @CreatedAt
   @Column(DataType.DATE)
-  createdAt!: Date;
+  declare createdAt: Date;
 
   @UpdatedAt
   @Column(DataType.DATE)
-  updatedAt!: Date;
+  declare updatedAt: Date;
 }
