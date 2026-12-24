@@ -43,7 +43,7 @@ describe('v1:integration:products search', () => {
 
   it('returns the same item shape as the list', async () => {
     const categoryId = await createCategory({ name: 'Shirts', slug: 'shirts' });
-    const productId = await createProduct({ categoryId, name: 'Shirt' });
+    const productId = await createProduct({ categoryId, name: 'Shirt', slug: 'shirt' });
     await createVariant({ productId, price: 300000, salePrice: 250000 });
     await createImage({ productId, path: 'images/shirt.jpg' });
 
@@ -58,6 +58,7 @@ describe('v1:integration:products search', () => {
       items: [
         {
           id: productId,
+          slug: 'shirt',
           name: 'Shirt',
           category: { id: categoryId, name: 'Shirts', slug: 'shirts' },
           imagePath: 'images/shirt.jpg',

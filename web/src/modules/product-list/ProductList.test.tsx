@@ -11,6 +11,7 @@ type ProductsQuery = ReturnType<typeof useQueryProducts>;
 
 const makeProduct = (index: number): ProductListItem => ({
   id: `p${index}`,
+  slug: `san-pham-${index}`,
   name: `Sản phẩm ${index}`,
   category: { id: 'c1', name: 'Áo thun', slug: 'ao-thun' },
   imagePath: null,

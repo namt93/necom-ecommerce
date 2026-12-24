@@ -1,0 +1,12 @@
+type: object
+required: [id, value, hexCode]
+properties:
+  id:
+    type: integer
+  value:
+    type: string
+  hexCode:
+    type: string
+    nullable: true
+    pattern: '^#[0-9A-Fa-f]{6}$'
+    description: Colour as #RRGGBB for a colour value, or null when the value has no colour.

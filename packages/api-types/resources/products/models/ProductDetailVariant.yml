@@ -1,0 +1,22 @@
+type: object
+required: [id, sku, price, salePrice, inStock, optionValueIds]
+properties:
+  id:
+    type: string
+    format: uuid
+  sku:
+    type: string
+  price:
+    type: integer
+    description: Price in whole VND.
+  salePrice:
+    type: integer
+    nullable: true
+    description: Sale price in whole VND, or null when it is not on sale.
+  inStock:
+    type: boolean
+  optionValueIds:
+    type: array
+    description: The variant's value for each option type, as ids from the product's options.
+    items:
+      type: integer

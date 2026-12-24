@@ -33,6 +33,7 @@ describe('v1:integration:products list', () => {
     const productId = await createProduct({
       categoryId,
       name: 'Áo thun basic',
+      slug: 'ao-thun-basic',
     });
     await createVariant({
       productId,
@@ -54,6 +55,7 @@ describe('v1:integration:products list', () => {
       items: [
         {
           id: productId,
+          slug: 'ao-thun-basic',
           name: 'Áo thun basic',
           category: {
             id: categoryId,
@@ -98,6 +100,7 @@ describe('v1:integration:products list', () => {
       'name',
       'price',
       'salePrice',
+      'slug',
     ]);
   });
 

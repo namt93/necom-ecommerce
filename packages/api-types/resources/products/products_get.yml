@@ -1,0 +1,23 @@
+operationId: products_get
+tags: [Products]
+summary: Get a product
+description: Returns one active product with its images, size and colour options and variants. An inactive or unknown slug is a 404.
+parameters:
+  - name: slug
+    in: path
+    required: true
+    schema:
+      $ref: ./models/ProductSlug.yml
+responses:
+  '200':
+    description: The product.
+    content:
+      application/json:
+        schema:
+          $ref: ./models/ProductDetail.yml
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '404':
+    $ref: ../../shared/responses/NotFound.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml

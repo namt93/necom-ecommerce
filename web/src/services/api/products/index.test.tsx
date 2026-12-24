@@ -3,7 +3,8 @@ import { renderHook, waitFor } from '@/test/test-utils';
 import { server } from '@/test/server';
 import { apiUrls } from '@/services/request';
 import type { ProductListParams, ProductListResponse } from '@/types/product';
-import { useQueryProducts } from './index';
+import { makeProductDetail } from '@/test/product-detail';
+import { useQueryProduct, useQueryProducts } from './index';
 
 const PARAMS: ProductListParams = {
   limit: 16,
@@ -19,6 +20,7 @@ const makeResponse = (offset: number): ProductListResponse => ({
   items: [
     {
       id: `p${offset}`,
+      slug: `san-pham-${offset}`,
       name: `Sản phẩm ${offset}`,
       category: { id: 'c1', name: 'Áo thun', slug: 'ao-thun' },
       imagePath: null,
@@ -93,5 +95,79 @@ describe('useQueryProducts', () => {
 
     expect(result.current.fetchStatus).toBe('idle');
     expect(queries).toHaveLength(0);
+  });
+});
+
+describe('useQueryProduct', () => {
+  it('fetches the product by slug', async () => {
+    const product = makeProductDetail();
+    server.use(
+      rest.get(`${apiUrls.products}/${product.slug}`, (_req, res, ctx) => res(ctx.json(product)))
+    );
+
+    const { result } = renderHook(() => useQueryProduct(product.slug));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(product);
+  });
+
+  it('encodes the slug in the path', async () => {
+    const paths: string[] = [];
+    server.use(
+      rest.get(`${apiUrls.products}/:slug`, (req, res, ctx) => {
+        paths.push(req.url.pathname);
+        return res(ctx.json(makeProductDetail()));
+      })
+    );
+
+    const { result } = renderHook(() => useQueryProduct('a/b'));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(paths).toEqual([`${apiUrls.products}/a%2Fb`]);
+  });
+
+  it('exposes the status when the product does not exist', async () => {
+    server.use(rest.get(`${apiUrls.products}/missing`, (_req, res, ctx) => res(ctx.status(404))));
+
+    const { result } = renderHook(() => useQueryProduct('missing'));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error?.response?.status).toBe(404);
+  });
+
+  it.each([400, 404])('does not retry a %i response', async (status) => {
+    let requests = 0;
+    server.use(
+      rest.get(`${apiUrls.products}/missing`, (_req, res, ctx) => {
+        requests += 1;
+        return res(ctx.status(status));
+      })
+    );
+
+    const { result } = renderHook(() => useQueryProduct('missing', { retryDelay: 0 }));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(requests).toBe(1);
+  });
+
+  it('retries a server error once', async () => {
+    let requests = 0;
+    server.use(
+      rest.get(`${apiUrls.products}/p1`, (_req, res, ctx) => {
+        requests += 1;
+        return res(ctx.status(500));
+      })
+    );
+
+    const { result } = renderHook(() => useQueryProduct('p1', { retryDelay: 0 }));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(requests).toBe(2);
+  });
+
+  it('does not fetch when disabled', () => {
+    const { result } = renderHook(() => useQueryProduct('p1', { enabled: false }));
+
+    expect(result.current.fetchStatus).toBe('idle');
   });
 });

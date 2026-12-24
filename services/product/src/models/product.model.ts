@@ -27,6 +27,9 @@ export class Product extends Model {
   @Column(DataType.STRING(255))
   declare name: string;
 
+  @Column(DataType.STRING(255))
+  declare slug: string;
+
   @AllowNull
   @Column(DataType.TEXT)
   declare description: string | null;

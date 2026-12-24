@@ -1,0 +1,30 @@
+type: object
+required: [id, slug, name, description, category, images, options, variants]
+properties:
+  id:
+    type: string
+    format: uuid
+  slug:
+    $ref: ./ProductSlug.yml
+  name:
+    type: string
+  description:
+    type: string
+    nullable: true
+  category:
+    $ref: ./ProductCategory.yml
+  images:
+    type: array
+    description: Ordered by position. Empty when the product has no image.
+    items:
+      $ref: ./ProductImage.yml
+  options:
+    type: array
+    description: The option types this product's variants use, with only the values they use.
+    items:
+      $ref: ./ProductDetailOption.yml
+  variants:
+    type: array
+    description: Empty when the product has no variants.
+    items:
+      $ref: ./ProductDetailVariant.yml

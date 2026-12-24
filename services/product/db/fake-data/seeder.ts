@@ -1,7 +1,7 @@
 import {
   CATEGORIES,
   COLOR_OPTION,
-  IMAGES_PER_PRODUCT,
+  IMAGES_PER_COLOR,
   PRICE_ROUNDING,
   SALE_EVERY,
   SALE_PERCENT,
@@ -10,16 +10,19 @@ import {
   SPECIAL_PRODUCTS,
   SUFFIX_PLACEHOLDER,
   type CatalogCategory,
+  type CatalogColor,
   type SpecialMarker,
 } from './data/catalog.js';
+import { slugify } from '../../src/utils/slugify.js';
 
 export type CategoryRow = { name: string; slug: string };
 
-export type OptionValueRow = { optionTypeName: string; value: string };
+export type OptionValueRow = { optionTypeName: string; value: string; hexCode: string | null };
 
 export type ProductRow = {
   categoryId: string;
   name: string;
+  slug: string;
   description: string;
   isActive: boolean;
 };
@@ -50,7 +53,12 @@ export type VariantRow = {
 
 export type VariantPlan = { row: VariantRow; size: string; color: string };
 
-export type ImageRow = { productId: string; path: string; position: number };
+export type ImageRow = {
+  productId: string;
+  path: string;
+  position: number;
+  optionValueId: number | null;
+};
 
 export type SeededVariant = { id: string; size: string; color: string };
 
@@ -76,7 +84,7 @@ const lookup = <K, V>(map: Map<K, V>, key: K): V => {
   return value;
 };
 
-const STOCK_SLOTS_PER_PRODUCT = 8;
+const STOCK_SLOTS_PER_PRODUCT = SIZE_OPTION.values.length * COLOR_OPTION.values.length;
 const STOCK_SLOTS_PER_CATEGORY = 1000;
 
 const stockFor = (slot: number): number => (slot % 13 === 6 ? 0 : 3 + ((slot * 11) % 38));
@@ -116,10 +124,12 @@ export class Seeder {
       ...SIZE_OPTION.values.map((value) => ({
         optionTypeName: SIZE_OPTION.name,
         value,
+        hexCode: null,
       })),
-      ...COLOR_OPTION.values.map(({ value }) => ({
+      ...COLOR_OPTION.values.map(({ value, hexCode }) => ({
         optionTypeName: COLOR_OPTION.name,
         value,
+        hexCode,
       })),
     ];
   }
@@ -131,6 +141,7 @@ export class Seeder {
         row: {
           categoryId,
           name: `${category.productNamePrefix} ${product.suffix}`,
+          slug: slugify(`${category.productNamePrefix} ${product.suffix}`),
           description: category.descriptionTemplate.replace(SUFFIX_PLACEHOLDER, product.suffix),
           isActive: !product.markers.has('inactive'),
         },
@@ -158,6 +169,12 @@ export class Seeder {
     return plans;
   }
 
+  productColors(plan: ProductPlan): CatalogColor[] {
+    return plan.product.markers.has('multiColor')
+      ? COLOR_OPTION.values
+      : COLOR_OPTION.values.slice(0, 1);
+  }
+
   variantPlans(plan: ProductPlan, productId: string): VariantPlan[] {
     const { category, product, categoryIndex, position } = plan;
     if (product.markers.has('noVariants')) {
@@ -172,7 +189,7 @@ export class Seeder {
     const soldOut = product.markers.has('soldOut');
 
     return SIZE_OPTION.values.flatMap((size, sizeIndex) =>
-      COLOR_OPTION.values.map((color, colorIndex) => {
+      this.productColors(plan).map((color, colorIndex) => {
         const slot =
           categoryIndex * STOCK_SLOTS_PER_CATEGORY +
           position * STOCK_SLOTS_PER_PRODUCT +
@@ -194,17 +211,26 @@ export class Seeder {
     );
   }
 
-  imageRows(plan: ProductPlan, productId: string): ImageRow[] {
+  imageRows(plan: ProductPlan, productId: string, optionValueIds: Map<string, number>): ImageRow[] {
     const { category, product, position } = plan;
     if (product.markers.has('noImages') || category.imageCount === 0) {
       return [];
     }
-    return Array.from(
-      { length: Math.min(IMAGES_PER_PRODUCT, category.imageCount) },
-      (_, index) => ({
-        productId,
-        path: imagePath(category, ((position + index) % category.imageCount) + 1),
-        position: index,
+    const imagesPerColor = Math.min(IMAGES_PER_COLOR, category.imageCount);
+    const colors: (CatalogColor | null)[] = product.markers.has('noVariants')
+      ? [null]
+      : this.productColors(plan);
+    return colors.flatMap((color, colorIndex) =>
+      Array.from({ length: imagesPerColor }, (_, imageIndex) => {
+        const index = colorIndex * imagesPerColor + imageIndex;
+        return {
+          productId,
+          path: imagePath(category, ((position + index) % category.imageCount) + 1),
+          position: index,
+          optionValueId: color
+            ? lookup(optionValueIds, optionValueKey(COLOR_OPTION.name, color.value))
+            : null,
+        };
       })
     );
   }

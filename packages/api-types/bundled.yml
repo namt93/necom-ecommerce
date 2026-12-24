@@ -91,6 +91,32 @@ paths:
           $ref: '#/components/responses/UnsupportedMediaType'
         '500':
           $ref: '#/components/responses/ServerError'
+  /products/{slug}:
+    get:
+      operationId: products_get
+      tags:
+        - Products
+      summary: Get a product
+      description: Returns one active product with its images, size and colour options and variants. An inactive or unknown slug is a 404.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ProductSlug'
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
   /users/me:
     get:
       operationId: users_me
@@ -146,6 +172,12 @@ components:
         limit:
           type: integer
           description: Maximum number of items in one page.
+    ProductSlug:
+      type: string
+      minLength: 1
+      maxLength: 255
+      pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+      description: Lowercase words joined by hyphens, set when the product is created and never changed. Unique across products.
     ProductCategory:
       type: object
       required:
@@ -164,6 +196,7 @@ components:
       type: object
       required:
         - id
+        - slug
         - name
         - category
         - imagePath
@@ -174,6 +207,8 @@ components:
         id:
           type: string
           format: uuid
+        slug:
+          $ref: '#/components/schemas/ProductSlug'
         name:
           type: string
         category:
@@ -272,6 +307,118 @@ components:
           $ref: '#/components/schemas/ProductOrderBy'
         sort:
           $ref: '#/components/schemas/ProductSort'
+    ProductImage:
+      type: object
+      required:
+        - path
+        - optionValueId
+      properties:
+        path:
+          type: string
+          description: Relative path of the image.
+        optionValueId:
+          type: integer
+          nullable: true
+          description: The colour option value this image shows, as an id from the product's options, or null when the image fits every colour.
+    ProductDetailOptionValue:
+      type: object
+      required:
+        - id
+        - value
+        - hexCode
+      properties:
+        id:
+          type: integer
+        value:
+          type: string
+        hexCode:
+          type: string
+          nullable: true
+          pattern: ^#[0-9A-Fa-f]{6}$
+          description: Colour as
+    ProductDetailOption:
+      type: object
+      required:
+        - id
+        - name
+        - values
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        values:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductDetailOptionValue'
+    ProductDetailVariant:
+      type: object
+      required:
+        - id
+        - sku
+        - price
+        - salePrice
+        - inStock
+        - optionValueIds
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        price:
+          type: integer
+          description: Price in whole VND.
+        salePrice:
+          type: integer
+          nullable: true
+          description: Sale price in whole VND, or null when it is not on sale.
+        inStock:
+          type: boolean
+        optionValueIds:
+          type: array
+          description: The variant's value for each option type, as ids from the product's options.
+          items:
+            type: integer
+    ProductDetail:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - description
+        - category
+        - images
+        - options
+        - variants
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          $ref: '#/components/schemas/ProductSlug'
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        category:
+          $ref: '#/components/schemas/ProductCategory'
+        images:
+          type: array
+          description: Ordered by position. Empty when the product has no image.
+          items:
+            $ref: '#/components/schemas/ProductImage'
+        options:
+          type: array
+          description: The option types this product's variants use, with only the values they use.
+          items:
+            $ref: '#/components/schemas/ProductDetailOption'
+        variants:
+          type: array
+          description: Empty when the product has no variants.
+          items:
+            $ref: '#/components/schemas/ProductDetailVariant'
     CurrentUser:
       type: object
       required:
@@ -315,6 +462,12 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     UnsupportedMediaType:
       description: The request body uses an unsupported charset or Content-Encoding.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: The resource does not exist.
       content:
         application/json:
           schema:

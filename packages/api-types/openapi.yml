@@ -17,6 +17,9 @@ paths:
   /products/search:
     post:
       $ref: ./resources/products/products_search.yml
+  /products/{slug}:
+    get:
+      $ref: ./resources/products/products_get.yml
   /users/me:
     get:
       $ref: ./resources/users/users_me.yml

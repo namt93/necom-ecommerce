@@ -110,17 +110,25 @@ const seedOptions = async (transaction: Transaction): Promise<OptionIds> => {
 
   const valueRows = seeder.optionValueRows();
   let valuesCreated = 0;
-  for (const { optionTypeName, value } of valueRows) {
+  for (const { optionTypeName, value, hexCode } of valueRows) {
     const key = optionValueKey(optionTypeName, value);
-    if (optionValueIds.has(key)) {
+    const existingId = optionValueIds.get(key);
+    if (existingId !== undefined) {
+      if (hexCode !== null) {
+        await sequelize.query(
+          'UPDATE option_values SET hex_code = :hexCode WHERE id = :id AND hex_code IS NULL',
+          { replacements: { hexCode, id: existingId }, transaction }
+        );
+      }
       continue;
     }
     const [created] = await sequelize.query<{ id: number }>(
-      'INSERT INTO option_values (option_type_id, value) VALUES (:optionTypeId, :value) RETURNING id',
+      'INSERT INTO option_values (option_type_id, value, hex_code) VALUES (:optionTypeId, :value, :hexCode) RETURNING id',
       {
         replacements: {
           optionTypeId: optionTypeIds.get(optionTypeName),
           value,
+          hexCode,
         },
         type: QueryTypes.SELECT,
         transaction,
@@ -162,7 +170,7 @@ const seedProducts = async (
       ? await Product.bulkCreate(
           newPlans.map((plan) => plan.row),
           {
-            fields: ['categoryId', 'name', 'description', 'isActive'],
+            fields: ['categoryId', 'name', 'slug', 'description', 'isActive'],
             returning: true,
             transaction,
           }
@@ -202,11 +210,11 @@ const seedProducts = async (
   }));
 
   const imageRows = newPlans.flatMap((plan, index) =>
-    seeder.imageRows(plan, createdProducts[index].id)
+    seeder.imageRows(plan, createdProducts[index].id, optionValueIds)
   );
   if (imageRows.length > 0) {
     await ProductImage.bulkCreate(imageRows, {
-      fields: ['productId', 'path', 'position'],
+      fields: ['productId', 'path', 'position', 'optionValueId'],
       transaction,
     });
   }

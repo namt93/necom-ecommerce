@@ -1,9 +1,11 @@
 type: object
-required: [id, name, category, imagePath, price, salePrice, inStock]
+required: [id, slug, name, category, imagePath, price, salePrice, inStock]
 properties:
   id:
     type: string
     format: uuid
+  slug:
+    $ref: ./ProductSlug.yml
   name:
     type: string
   category:
