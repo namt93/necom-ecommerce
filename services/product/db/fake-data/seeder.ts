@@ -90,7 +90,7 @@ const STOCK_SLOTS_PER_CATEGORY = 1000;
 const stockFor = (slot: number): number => (slot % 13 === 6 ? 0 : 3 + ((slot * 11) % 38));
 
 const imagePath = (category: CatalogCategory, imageNumber: number): string =>
-  `images/products/${category.slug}/${String(imageNumber).padStart(2, '0')}.jpg`;
+  `images/fake-data/products/${category.slug}/${String(imageNumber).padStart(2, '0')}.jpg`;
 
 const catalogProducts = (category: CatalogCategory): CatalogProduct[] =>
   category.styles
