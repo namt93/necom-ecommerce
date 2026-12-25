@@ -50,7 +50,7 @@ Nothing here is built yet, and Auth0 isn't set up.
 - Each service verifies the Auth0 access token itself and identifies the user by the token's `sub`.
 - Each service that verifies tokens keeps its own small copy of the verification setup in `src/middleware/`. A shared package is only considered if the copies drift apart or a fourth service needs them.
 - Every query on user-owned data (cart, orders, addresses) filters by `sub`. Someone else's resource returns 404.
-- The user service keeps a `users` table keyed by `sub` with a `customer` or `admin` role, created on the first `GET /users/me`. Admin-only endpoints ask the user service for the role and deny the request if it can't be reached. A single `requireAdmin` middleware in the calling service makes that check and caches the role for up to a minute, never caching a failure as an allow.
+- The user service keeps a `users` table keyed by `auth_id` (the token's `sub`) with a `customer` or `admin` role, created on the first `GET /users/me`. Admin-only endpoints ask the user service for the role and deny the request if it can't be reached. A single `requireAdmin` middleware in the calling service makes that check and caches the role for up to a minute, never caching a failure as an allow.
 - Hiding UI in the web app is not security. The server always enforces access.
 - Web token storage is undecided: in memory (the Auth0 SPA SDK default) is safer; refresh tokens in `localStorage` would be a deliberate trade-off against XSS.
 

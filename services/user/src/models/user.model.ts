@@ -18,10 +18,13 @@ export class User extends Model {
   declare id: string;
 
   @Column(DataType.STRING(255))
-  declare sub: string;
+  declare authId: string;
 
   @Column(DataType.STRING(20))
   declare role: 'customer' | 'admin';
+
+  @Column(DataType.STRING(255))
+  declare email: string;
 
   @AllowNull
   @Column(DataType.STRING(255))

@@ -1,5 +1,5 @@
 type: object
-required: [id, role, displayName, avatarUrl]
+required: [id, role, email, displayName, avatarUrl]
 properties:
   id:
     type: string
@@ -7,6 +7,8 @@ properties:
   role:
     type: string
     enum: [customer, admin]
+  email:
+    type: string
   displayName:
     type: string
     nullable: true
