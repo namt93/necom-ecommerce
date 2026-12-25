@@ -73,7 +73,7 @@ export interface paths {
         };
         /**
          * Get the current user
-         * @description Returns the user that owns the access token. The first call for a token subject creates the user with the `customer` role.
+         * @description Returns the user that owns the access token. The first call for a token subject reads the account's profile from the identity provider and creates the user with the `customer` role.
          */
         get: operations["users_me"];
         put?: never;
@@ -211,6 +211,7 @@ export interface components {
             id: string;
             /** @enum {string} */
             role: "customer" | "admin";
+            email: string;
             displayName: string | null;
             avatarUrl: string | null;
         };
@@ -265,6 +266,15 @@ export interface components {
         Unauthorized: {
             headers: {
                 "WWW-Authenticate"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description An upstream service failed or returned unusable data. Retry the request later. */
+        BadGateway: {
+            headers: {
                 [name: string]: unknown;
             };
             content: {
@@ -382,6 +392,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             500: components["responses"]["ServerError"];
+            502: components["responses"]["BadGateway"];
         };
     };
 }

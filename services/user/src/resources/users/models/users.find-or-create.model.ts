@@ -1,9 +1,18 @@
 import { User } from '../../../models/index.js';
 
-export async function findOrCreateUserBySub(sub: string): Promise<User> {
+export type NewUserProfile = {
+  email: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+};
+
+export async function findOrCreateUserByAuthId(
+  authId: string,
+  profile: NewUserProfile
+): Promise<User> {
   const [user] = await User.findOrCreate({
-    where: { sub },
-    defaults: { sub, role: 'customer' },
+    where: { authId },
+    defaults: { authId, role: 'customer', ...profile },
   });
   return user;
 }

@@ -1,0 +1,5 @@
+description: An upstream service failed or returned unusable data. Retry the request later.
+content:
+  application/json:
+    schema:
+      $ref: ../ErrorResponse.yml

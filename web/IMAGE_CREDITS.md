@@ -1,6 +1,6 @@
 # Product image credits
 
-Photos from [Unsplash](https://unsplash.com), used under the [Unsplash License](https://unsplash.com/license) (downloaded 2026-11-13). Attribution isn't required, but we keep it. Each file in `public/images/products/` is the original cropped to 3:4, resized to 900x1200 and saved as JPEG (quality 80, lower for a few detailed photos). Photos of people are cropped from the top so heads aren't clipped; the rest are centered. The `ao-so-mi-nam` files are placeholders (a blazer rack and jeans), to be replaced with real shirt photos.
+Photos from [Unsplash](https://unsplash.com), used under the [Unsplash License](https://unsplash.com/license) (downloaded 2026-11-13). Attribution isn't required, but we keep it. Each file in `public/images/fake-data/products/` is the original cropped to 3:4, resized to 900x1200 and saved as JPEG (quality 80, lower for a few detailed photos). Photos of people are cropped from the top so heads aren't clipped; the rest are centered. The `ao-so-mi-nam` files are placeholders (a blazer rack and jeans), to be replaced with real shirt photos.
 
 | File                           | Unsplash photo                                                   |
 | ------------------------------ | ---------------------------------------------------------------- |
