@@ -84,6 +84,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the caller's addresses
+         * @description Returns every address of the token subject, the default first and then newest first. A user has at most 20, so there is no paging and `offset` is always 0.
+         */
+        get: operations["addresses_list"];
+        put?: never;
+        /**
+         * Create an address
+         * @description A user has at most 20 addresses.
+         */
+        post: operations["addresses_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an address
+         * @description Another user's address is a 404, the same as one that does not exist.
+         */
+        get: operations["addresses_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an address
+         * @description Deleting the default makes the newest remaining address the default.
+         */
+        delete: operations["addresses_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update an address
+         * @description Changes the fields that are sent. Another user's address is a 404.
+         */
+        patch: operations["addresses_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -215,6 +267,49 @@ export interface components {
             displayName: string | null;
             avatarUrl: string | null;
         };
+        /** Format: uuid */
+        AddressId: string;
+        Address: {
+            id: components["schemas"]["AddressId"];
+            recipientName: string;
+            phone: string;
+            addressLine: string;
+            ward: string;
+            province: string;
+            isDefault: boolean;
+        };
+        AddressListResponse: components["schemas"]["Pagination"] & {
+            items: components["schemas"]["Address"][];
+        };
+        /** @description Who receives the parcel. Surrounding spaces are trimmed, and control characters are rejected. */
+        AddressRecipientName: string;
+        /** @description 10 digits starting with 0. Surrounding spaces are trimmed. */
+        AddressPhone: string;
+        /** @description House number and street. Surrounding spaces are trimmed, and control characters are rejected. */
+        AddressLine: string;
+        /** @description Name of a ward or province. Surrounding spaces are trimmed, and control characters are rejected. */
+        AddressArea: string;
+        AddressCreateRequest: {
+            recipientName: components["schemas"]["AddressRecipientName"];
+            phone: components["schemas"]["AddressPhone"];
+            addressLine: components["schemas"]["AddressLine"];
+            ward: components["schemas"]["AddressArea"];
+            province: components["schemas"]["AddressArea"];
+            /** @description Make this the default address. The first address is always the default. */
+            isDefault?: boolean;
+        };
+        AddressUpdateRequest: {
+            recipientName?: components["schemas"]["AddressRecipientName"];
+            phone?: components["schemas"]["AddressPhone"];
+            addressLine?: components["schemas"]["AddressLine"];
+            ward?: components["schemas"]["AddressArea"];
+            province?: components["schemas"]["AddressArea"];
+            /**
+             * @description Only true is accepted. To change the default, set another address as default.
+             * @enum {boolean}
+             */
+            isDefault?: true;
+        };
     };
     responses: {
         /** @description The request is invalid. For a validation error, `details` lists each invalid field. A missing or non-JSON body also gets 400, without `details`. */
@@ -274,6 +369,15 @@ export interface components {
         };
         /** @description An upstream service failed or returned unusable data. Retry the request later. */
         BadGateway: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description The request conflicts with the current state of the resource. */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -393,6 +497,145 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             500: components["responses"]["ServerError"];
             502: components["responses"]["BadGateway"];
+        };
+    };
+    addresses_list: {
+        parameters: {
+            query: {
+                /** @description Must equal the access token's subject. Any other value is a 404. */
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The addresses. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    addresses_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The created address. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Address"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    addresses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["AddressId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The address. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Address"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    addresses_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["AddressId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The address was deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    addresses_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["AddressId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated address. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Address"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["ServerError"];
         };
     };
 }

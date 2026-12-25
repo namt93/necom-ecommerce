@@ -1,0 +1,17 @@
+type: object
+additionalProperties: false
+required: [recipientName, phone, addressLine, ward, province]
+properties:
+  recipientName:
+    $ref: ./AddressRecipientName.yml
+  phone:
+    $ref: ./AddressPhone.yml
+  addressLine:
+    $ref: ./AddressLine.yml
+  ward:
+    $ref: ./AddressArea.yml
+  province:
+    $ref: ./AddressArea.yml
+  isDefault:
+    type: boolean
+    description: Make this the default address. The first address is always the default.

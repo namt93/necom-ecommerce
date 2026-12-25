@@ -1,0 +1,37 @@
+operationId: addresses_update
+tags: [Addresses]
+summary: Update an address
+description: Changes the fields that are sent. Another user's address is a 404.
+security:
+  - bearerAuth: []
+parameters:
+  - name: id
+    in: path
+    required: true
+    schema:
+      $ref: ./models/AddressId.yml
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        $ref: ./models/AddressUpdateRequest.yml
+responses:
+  '200':
+    description: The updated address.
+    content:
+      application/json:
+        schema:
+          $ref: ./models/Address.yml
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '401':
+    $ref: ../../shared/responses/Unauthorized.yml
+  '404':
+    $ref: ../../shared/responses/NotFound.yml
+  '413':
+    $ref: ../../shared/responses/PayloadTooLarge.yml
+  '415':
+    $ref: ../../shared/responses/UnsupportedMediaType.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml

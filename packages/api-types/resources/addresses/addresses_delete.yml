@@ -1,0 +1,23 @@
+operationId: addresses_delete
+tags: [Addresses]
+summary: Delete an address
+description: Deleting the default makes the newest remaining address the default.
+security:
+  - bearerAuth: []
+parameters:
+  - name: id
+    in: path
+    required: true
+    schema:
+      $ref: ./models/AddressId.yml
+responses:
+  '204':
+    description: The address was deleted.
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '401':
+    $ref: ../../shared/responses/Unauthorized.yml
+  '404':
+    $ref: ../../shared/responses/NotFound.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml
