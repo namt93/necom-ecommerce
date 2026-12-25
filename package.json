@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Necom: a side-project e-commerce app built as a small microservice monorepo: Express + TypeScript services and a React + Vite storefront.",
   "scripts": {
-    "dev": "concurrently --names user,product,web --prefix-colors blue,green,magenta --kill-others-on-fail \"npm run dev -w services/user\" \"npm run dev -w services/product\" \"npm run dev -w web\"",
+    "dev": "concurrently --names user,product,order,web --prefix-colors blue,green,yellow,magenta --kill-others-on-fail \"npm run dev -w services/user\" \"npm run dev -w services/product\" \"npm run dev -w services/order\" \"npm run dev -w web\"",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "type-check": "npm run type-check --workspaces --if-present",

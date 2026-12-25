@@ -31,7 +31,7 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
 | ----------- | ----------------------------------------------------------------------------------- | ---- | ---------------------------------------------------- |
 | **User**    | Profile, roles, saved addresses, feature flags (planned). Login is handled by Auth0 | 3013 | ✅ Skeleton (`/health` only), plus the `users` table |
 | **Product** | Products, categories, prices, stock                                                 | 3012 | ✅ Skeleton (`/health` only)                         |
-| **Order**   | Cart, checkout, order status, Stripe payments + webhooks                            | 3011 | ✅ Skeleton (`/health` only)                         |
+| **Order**   | Cart, checkout, order status, Stripe payments + webhooks                            | 3011 | ✅ Skeleton (`/api/health` only)                     |
 | **Web**     | Storefront UI                                                                       | 5173 | ✅ Product list (anonymous)                          |
 | **Gateway** | Single entry point: routes `/api/users`, `/api/products`, `/api/orders`             | 8080 | 📝 Planned                                           |
 
@@ -112,7 +112,7 @@ ecommerce/
 │   ├── product/              # Express service, port 3012
 │   └── order/                # Express service, port 3011
 │                             #   each has .env.example, src/config.ts, src/db.ts and a migration runner
-#   (product and user: db/migrate.ts and db/migrations/, plus the product's db/seed.ts seed; order: src/migrate.ts)
+#   (each: db/migrate.ts and db/migrations/; the product service also has a db/seed.ts seed)
 ├── web/                      # React + Vite storefront
 ├── .env.example              # Docker Compose settings (copy to .env)
 ├── docker-compose.yml        # PostgreSQL for local development
@@ -181,7 +181,7 @@ npm run db:migrate:undo -w services/product    # revert the last one
 
 Migrations live in `services/<name>/db/migrations/`: a frozen SQL baseline in `files/`, plus one TypeScript migration per later change. `db:migrate` loads the baseline into an empty database and skips it otherwise, then applies pending migrations, each in its own transaction. `db:migrate:undo` reverts only the last TypeScript migration, never the baseline. To reset a local database use `docker compose down -v`.
 
-The product and user services are on this layout; the order service still uses `src/migrate.ts`. The product baseline has `categories`, `products`, `product_variants` (SKU, `price`, `sale_price` and `stock` live here, in whole VND), `product_images` (relative `path`), and the option tables `option_types`, `option_values` (shared lookup data with integer ids) and `variant_option_values` for size, colour and similar choices. The user baseline has `users` (`sub`, `role` `customer` or `admin`, display name, avatar URL).
+All three services are on this layout; the order service has no baseline yet. The product baseline has `categories`, `products`, `product_variants` (SKU, `price`, `sale_price` and `stock` live here, in whole VND), `product_images` (relative `path`), and the option tables `option_types`, `option_values` (shared lookup data with integer ids) and `variant_option_values` for size, colour and similar choices. The user baseline has `users` (`sub`, `role` `customer` or `admin`, display name, avatar URL).
 
 ### Seed development data
 
