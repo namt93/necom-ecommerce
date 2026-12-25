@@ -1,0 +1,10 @@
+allOf:
+  - $ref: ../../../shared/Pagination.yml
+  - type: object
+    required: [items]
+    properties:
+      items:
+        type: array
+        maxItems: 20
+        items:
+          $ref: ./Address.yml

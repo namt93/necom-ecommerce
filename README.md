@@ -2,12 +2,12 @@
 
 Necom is a side-project e-commerce app built as a small microservice monorepo: three Express + TypeScript services and a React storefront. The plan is to add an API gateway and Stripe payments.
 
-> **Status:** 🚧 Work in progress. The monorepo, the service skeletons (health checks only), the anonymous product list in the web app and the local PostgreSQL setup (Docker Compose, per-service database connection, migration scripts) exist. Everything else in this README is **planned**.
+> **Status:** 🚧 Work in progress. The monorepo, the service skeletons (health checks only), the product list and Auth0 login in the web app, the user service's `GET /api/users/me` and saved addresses, and the local PostgreSQL setup (Docker Compose, per-service database connection, migration scripts) exist. Everything else in this README is **planned**.
 
 ## Architecture
 
 ```
-          Web (React + Vite) ──── login ────▶ Auth0                  (planned)
+          Web (React + Vite) ──── login ────▶ Auth0
                  │
                  ▼
          ┌───────────────┐
@@ -19,7 +19,7 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
      Service   Service    Service ────▶ Stripe API            (planned)
        │         │           │
        │         │           │    each service verifies Auth0
-       │         │           │    access tokens itself (planned)
+       │         │           │    access tokens itself (User so far)
        └─────────┼───────────┘
                  ▼
      PostgreSQL (one DB per service)                (order: no tables yet)
@@ -27,24 +27,24 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
 
 ### Services
 
-| Service     | Responsibility                                                                      | Port | Status                                               |
-| ----------- | ----------------------------------------------------------------------------------- | ---- | ---------------------------------------------------- |
-| **User**    | Profile, roles, saved addresses, feature flags (planned). Login is handled by Auth0 | 3013 | ✅ Skeleton (`/health` only), plus the `users` table |
-| **Product** | Products, categories, prices, stock                                                 | 3012 | ✅ Skeleton (`/health` only)                         |
-| **Order**   | Cart, checkout, order status, Stripe payments + webhooks                            | 3011 | ✅ Skeleton (`/health` only)                         |
-| **Web**     | Storefront UI                                                                       | 5173 | ✅ Product list (anonymous)                          |
-| **Gateway** | Single entry point: routes `/api/users`, `/api/products`, `/api/orders`             | 8080 | 📝 Planned                                           |
+| Service     | Responsibility                                                                      | Port | Status                                                        |
+| ----------- | ----------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------- |
+| **User**    | Profile, roles, saved addresses, feature flags (planned). Login is handled by Auth0 | 3013 | ✅ `GET /api/users/me` and saved addresses (`/api/addresses`) |
+| **Product** | Products, categories, prices, stock                                                 | 3012 | ✅ Skeleton (`/health` only)                                  |
+| **Order**   | Cart, checkout, order status, Stripe payments + webhooks                            | 3011 | ✅ Skeleton (`/health` only)                                  |
+| **Web**     | Storefront UI                                                                       | 5173 | ✅ Product list (anonymous)                                   |
+| **Gateway** | Single entry point: routes `/api/users`, `/api/products`, `/api/orders`             | 8080 | 📝 Planned                                                    |
 
 ### Design rules
 
 1. **Database per service.** Each service owns its own database, and no service reads another service's tables.
 2. **REST only.** Services talk to each other over plain HTTP. There's no message broker for now.
-3. **Each service verifies the Auth0 token itself (planned).** Services check the access token's signature, issuer, audience and expiry with `express-oauth2-jwt-bearer`, and read the user id from the token's `sub` (never the email). The gateway doesn't authenticate, and there is no `X-User-Id` header.
+3. **Each service verifies the Auth0 token itself.** Only the user service does so far; order and product will when they need it. Services check the access token's signature, issuer, audience and expiry with `express-oauth2-jwt-bearer`, and read the user id from the token's `sub` (never the email). The gateway doesn't authenticate, and there is no `X-User-Id` header.
 4. **Only the Order service talks to Stripe.** No other service holds Stripe keys.
 
-## Authentication and authorization (planned)
+## Authentication and authorization
 
-Nothing here is built yet, and Auth0 isn't set up.
+Login works in the web app, and the user service verifies tokens. The order and product services don't verify them yet, and there is no `requireAdmin` yet.
 
 - [Auth0](https://auth0.com) handles sign-up, login, social login, password reset and email verification, and issues the tokens. Our services never see or store a password.
 - Each service verifies the Auth0 access token itself and identifies the user by the token's `sub`.
@@ -52,7 +52,7 @@ Nothing here is built yet, and Auth0 isn't set up.
 - Every query on user-owned data (cart, orders, addresses) filters by `sub`. Someone else's resource returns 404.
 - The user service keeps a `users` table keyed by `auth_id` (the token's `sub`) with a `customer` or `admin` role, created on the first `GET /users/me`. Admin-only endpoints ask the user service for the role and deny the request if it can't be reached. A single `requireAdmin` middleware in the calling service makes that check and caches the role for up to a minute, never caching a failure as an allow.
 - Hiding UI in the web app is not security. The server always enforces access.
-- Web token storage is undecided: in memory (the Auth0 SPA SDK default) is safer; refresh tokens in `localStorage` would be a deliberate trade-off against XSS.
+- The web app keeps tokens in `localStorage` with refresh tokens, so a reload keeps the user logged in. This is a deliberate trade-off against XSS.
 
 ## Checkout flow with Stripe (planned)
 
@@ -88,7 +88,7 @@ Stripe → Order service
 | Linting / format  | ESLint (flat config, typescript-eslint) + Prettier                                | ✅ In use  |
 | CI                | GitHub Actions (free `ubuntu-latest` runners)                                     | ✅ In use  |
 | Gateway           | NGINX                                                                             | 📝 Planned |
-| Authentication    | Auth0                                                                             | 📝 Planned |
+| Authentication    | Auth0                                                                             | ✅ In use  |
 | Database          | PostgreSQL 17, Sequelize, umzug migrations                                        | ✅ In use  |
 | Payments          | Stripe Checkout + webhooks                                                        | 📝 Planned |
 | Local environment | Docker Compose (PostgreSQL)                                                       | ✅ In use  |
@@ -181,7 +181,7 @@ npm run db:migrate:undo -w services/product    # revert the last one
 
 Migrations live in `services/<name>/db/migrations/`: a frozen SQL baseline in `files/`, plus one TypeScript migration per later change. `db:migrate` loads the baseline into an empty database and skips it otherwise, then applies pending migrations, each in its own transaction. `db:migrate:undo` reverts only the last TypeScript migration, never the baseline. To reset a local database use `docker compose down -v`.
 
-The product and user services are on this layout; the order service still uses `src/migrate.ts`. The product baseline has `categories`, `products`, `product_variants` (SKU, `price`, `sale_price` and `stock` live here, in whole VND), `product_images` (relative `path`), and the option tables `option_types`, `option_values` (shared lookup data with integer ids) and `variant_option_values` for size, colour and similar choices. The user baseline has `users` (`sub`, `role` `customer` or `admin`, display name, avatar URL).
+The product and user services are on this layout; the order service still uses `src/migrate.ts`. The product baseline has `categories`, `products`, `product_variants` (SKU, `price`, `sale_price` and `stock` live here, in whole VND), `product_images` (relative `path`), and the option tables `option_types`, `option_values` (shared lookup data with integer ids) and `variant_option_values` for size, colour and similar choices. The user baseline has `users` (`auth_id`, `role` `customer` or `admin`, email, display name, avatar URL), and a later migration adds `user_addresses`.
 
 ### Seed development data
 
@@ -223,7 +223,7 @@ npm run dev -w web                # http://localhost:5173
 npm run test -w web               # Jest + React Testing Library + msw
 ```
 
-The home page is the product list: search, sort and pagination, with the state in the URL (`?search=`, `?sort=newest|name-asc|name-desc`, `?page=`). Visitors don't log in. The dev server proxies `/api/products` to the product service on port 3012, so start it too (`npm run dev -w services/product`). Login is planned; the code has the seams for it but no login feature yet. `web/src` is organised as described in `AGENTS.md`.
+The home page is the product list: search, sort and pagination, with the state in the URL (`?search=`, `?sort=newest|name-asc|name-desc`, `?page=`). Browsing needs no login. Visitors can sign in with Auth0, and the app then calls `GET /api/users/me`. The dev server proxies `/api/products` to the product service on port 3012 and `/api/users` to the user service on port 3013, so start both (`npm run dev -w services/product` and `npm run dev -w services/user`). The web app doesn't call `/api/addresses` yet; its first caller needs an `/api/addresses` proxy entry (port 3013) in `web/vite.config.ts`. `web/src` is organised as described in `AGENTS.md`.
 
 ### Checks
 
@@ -237,10 +237,13 @@ npm run test:coverage -w web      # web tests with coverage, fails below 85%
 npm run test:unit -w services/product       # product unit tests, no database needed
 npm run test:e2e -w services/product        # product e2e tests: start PostgreSQL and run db:migrate first
 npm run test:coverage -w services/product   # unit + e2e with coverage, fails below 90%
+npm run test:unit -w services/user          # user unit tests, no database needed
+npm run test:e2e -w services/user           # user e2e tests: start PostgreSQL first
+npm run test:coverage -w services/user      # unit + e2e with coverage, fails below 90%
 ```
 
-Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts. The product service also has `db:seed`, `test:unit`, `test:e2e` and `test:coverage`.
+Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts. The product and user services also have `test:unit`, `test:e2e` and `test:coverage`, and the product service has `db:seed`.
 
-Only `web/` and `services/product` have tests. Don't use the root `npm test`: it fails because the placeholder packages still have npm's default `test` script.
+Only `web/`, `services/product` and `services/user` have tests. Don't use the root `npm test`: it fails because the placeholder packages still have npm's default `test` script.
 
 A pre-commit hook (husky + lint-staged) lints the staged `.ts` and `.tsx` files with `--max-warnings 0` and runs Prettier on every staged file. `npm install` installs it.

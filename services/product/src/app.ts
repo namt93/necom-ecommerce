@@ -30,7 +30,14 @@ const clientErrorMessage = (status: number): string => {
   return 'Invalid request body';
 };
 
+const isMalformedPath = (err: unknown): boolean =>
+  err instanceof URIError && 'status' in err && err.status === 400;
+
 app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (isMalformedPath(err)) {
+    res.status(400).json({ error: 'Invalid path parameters' });
+    return;
+  }
   const clientStatus = exposedClientErrorStatus(err);
   if (clientStatus !== undefined) {
     res.status(clientStatus).json({ error: clientErrorMessage(clientStatus) });

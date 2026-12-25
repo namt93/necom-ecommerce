@@ -1,0 +1,31 @@
+operationId: addresses_create
+tags: [Addresses]
+summary: Create an address
+description: A user has at most 20 addresses.
+security:
+  - bearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        $ref: ./models/AddressCreateRequest.yml
+responses:
+  '201':
+    description: The created address.
+    content:
+      application/json:
+        schema:
+          $ref: ./models/Address.yml
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '401':
+    $ref: ../../shared/responses/Unauthorized.yml
+  '409':
+    $ref: ../../shared/responses/Conflict.yml
+  '413':
+    $ref: ../../shared/responses/PayloadTooLarge.yml
+  '415':
+    $ref: ../../shared/responses/UnsupportedMediaType.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml

@@ -1,0 +1,18 @@
+type: object
+additionalProperties: false
+minProperties: 1
+properties:
+  recipientName:
+    $ref: ./AddressRecipientName.yml
+  phone:
+    $ref: ./AddressPhone.yml
+  addressLine:
+    $ref: ./AddressLine.yml
+  ward:
+    $ref: ./AddressArea.yml
+  province:
+    $ref: ./AddressArea.yml
+  isDefault:
+    type: boolean
+    enum: [true]
+    description: Only true is accepted. To change the default, set another address as default.

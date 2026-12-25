@@ -1,0 +1,5 @@
+type: string
+minLength: 1
+maxLength: 255
+pattern: '^[^\x00-\x1F\x7F-\x9F]+$'
+description: House number and street. Surrounding spaces are trimmed, and control characters are rejected.

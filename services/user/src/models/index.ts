@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { User } from './user.model.js';
+import { UserAddress } from './user-address.model.js';
 
-export { User };
+export { User, UserAddress };
 
-export const models = [User];
+export const models = [User, UserAddress];

@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { load } from 'js-yaml';
+import request from 'supertest';
 import { z } from 'zod';
 import { app } from './app.js';
+import { listProductsHandler } from './resources/products/controllers/index.js';
 
 jest.mock('./resources/products/controllers/index.js', () => ({
   getProductHandler: jest.fn(),
@@ -91,5 +93,30 @@ describe('app routes and the OpenAPI spec', () => {
 
   it('has an operation in the spec for every mounted route', () => {
     expect(specOperations).toEqual(expect.arrayContaining(mountedOperations));
+  });
+});
+
+describe('malformed request paths', () => {
+  let log: jest.SpyInstance;
+
+  beforeEach(() => {
+    log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  it('answers a malformed escape in the slug with a 400 and no log', async () => {
+    const res = await request(app).get('/api/products/%E0');
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Invalid path parameters' });
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('hides a URIError thrown by a handler behind a 500', async () => {
+    jest.mocked(listProductsHandler).mockRejectedValueOnce(new URIError('secret'));
+
+    const res = await request(app).get('/api/products');
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: 'Internal server error' });
   });
 });
