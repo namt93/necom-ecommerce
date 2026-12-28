@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useParams } from 'react-router';
-import { ProductDetail } from '@/modules/product-detail';
+import { ProductDetail } from '@/modules/product-detail/ProductDetail';
 import NotFound from '@/routes/not-found';
 
 export default function ProductDetailPage() {

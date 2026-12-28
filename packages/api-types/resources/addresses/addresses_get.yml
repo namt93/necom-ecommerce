@@ -1,0 +1,27 @@
+operationId: addresses_get
+tags: [Addresses]
+summary: Get an address
+description: Another user's address is a 404, the same as one that does not exist.
+security:
+  - bearerAuth: []
+parameters:
+  - name: id
+    in: path
+    required: true
+    schema:
+      $ref: ./models/AddressId.yml
+responses:
+  '200':
+    description: The address.
+    content:
+      application/json:
+        schema:
+          $ref: ./models/Address.yml
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '401':
+    $ref: ../../shared/responses/Unauthorized.yml
+  '404':
+    $ref: ../../shared/responses/NotFound.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml

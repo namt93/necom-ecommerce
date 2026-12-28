@@ -10,6 +10,8 @@ tags:
     description: Browse and search the product catalog.
   - name: Users
     description: The signed-in user's profile.
+  - name: Addresses
+    description: The signed-in user's saved delivery addresses.
 paths:
   /products:
     get:
@@ -23,6 +25,18 @@ paths:
   /users/me:
     get:
       $ref: ./resources/users/users_me.yml
+  /addresses:
+    get:
+      $ref: ./resources/addresses/addresses_list.yml
+    post:
+      $ref: ./resources/addresses/addresses_create.yml
+  /addresses/{id}:
+    get:
+      $ref: ./resources/addresses/addresses_get.yml
+    patch:
+      $ref: ./resources/addresses/addresses_update.yml
+    delete:
+      $ref: ./resources/addresses/addresses_delete.yml
 components:
   securitySchemes:
     bearerAuth:

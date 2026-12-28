@@ -3,10 +3,13 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.db.json",
     "lint": "eslint src db",
+    "test:unit": "jest --testMatch '**/*.unit.test.ts'",
+    "test:e2e": "jest --testMatch '**/*.e2e.test.ts'",
+    "test:coverage": "jest --coverage",
     "db:migrate": "tsx db/migrate.ts up",
     "db:migrate:undo": "tsx db/migrate.ts down"
   },
@@ -24,11 +27,18 @@
     "reflect-metadata": "^0.2.2",
     "sequelize": "6.37.8",
     "sequelize-typescript": "2.1.6",
-    "umzug": "3.8.0"
+    "umzug": "3.8.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@ecommerce/api-types": "^1.0.0",
     "@types/express": "^5.0.6",
-    "@types/pg": "^8.23.1"
+    "@types/jest": "^30.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "jest": "^30.5.2",
+    "js-yaml": "^5.6.0",
+    "supertest": "^7.3.2",
+    "ts-jest": "^29.4.15"
   }
 }

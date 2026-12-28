@@ -1,6 +1,6 @@
 ---
 name: necom-unit-tests
-description: Write and strengthen Jest unit tests for this repo, the `*.unit.test.ts` files in `services/product` and the `*.test.ts(x)` files in `web/`. Use when structuring `jest.mock` or `jest.mocked`, mocking a layer below the one under test (service, model, Auth0 SDK, axios through msw), mocking config or env values, asserting error and failure paths, covering boundaries and invalid input, adding missing failure-path coverage, or when a test passes but doesn't prove anything and needs strengthening. Covers what makes an assertion meaningful, test smells and what each lets through, and choosing realistic fixtures.
+description: Write and strengthen Jest unit tests for this repo, the `*.unit.test.ts` files in `services/product` and `services/user` and the `*.test.ts(x)` files in `web/`. Use when structuring `jest.mock` or `jest.mocked`, mocking a layer below the one under test (service, model, Auth0 SDK, axios through msw), mocking config or env values, asserting error and failure paths, covering boundaries and invalid input, adding missing failure-path coverage, or when a test passes but doesn't prove anything and needs strengthening. Covers what makes an assertion meaningful, test smells and what each lets through, and choosing realistic fixtures.
 ---
 
 # Necom unit tests
@@ -14,14 +14,17 @@ description: Write and strengthen Jest unit tests for this repo, the `*.unit.tes
 |---|---|---|---|
 | `services/product` | `<name>.unit.test.ts`, next to the code | `npm run test:unit -w services/product` (no database) | Jest + ts-jest, `node` |
 | `services/product` | `<name>.e2e.test.ts` in `models/` and `routes/` | `npm run test:e2e -w services/product` (needs PostgreSQL and `db:migrate`) | real database, throwaway schema |
+| `services/user` | `<name>.unit.test.ts`, next to the code | `npm run test:unit -w services/user` (no database) | Jest + ts-jest, `node` |
+| `services/user` | `<name>.e2e.test.ts` in `models/` and `routes/`, plus `src/db.e2e.test.ts` | `npm run test:e2e -w services/user` (needs PostgreSQL, not `db:migrate`) | real database, throwaway schema |
 | `web` | `<name>.test.ts(x)`, next to the code | `npm run test -w web` | Jest + jsdom, React Testing Library, msw |
 
-- `services/user` and `services/order` have no test runner. Don't write tests there, and don't reference one.
+- `services/order` has no test runner. Don't write tests there, and don't reference one.
+- User service e2e tests call `setupUserSchema()` (`src/test/database.ts`), which builds the schema from the baseline and migrations, and `startTestApp()` (`src/test/app.ts`), which starts a local fake Auth0 so the real token verification runs. Don't mock the token verifier in e2e tests.
 - Never use the root `npm test`.
 - Jest globals (`describe`, `it`, `expect`, `jest`) need no import. Web tests render through `@/test/test-utils`.
-- Coverage fails below 90% (product) and 85% (web), and CI's missing-tests check fails when a changed source file has no test next to it with the right name (`<name>.test.ts(x)`, `<name>.unit.test.ts`, or `<name>.<word>.e2e.test.ts`). Rules are in AGENTS.md under "CI".
+- Coverage fails below 90% (product and user) and 85% (web), and CI's missing-tests check fails when a changed source file has no test next to it with the right name (`<name>.test.ts(x)`, `<name>.unit.test.ts`, or `<name>.<word>.e2e.test.ts`). Rules are in AGENTS.md under "CI".
 
-Which layer gets which kind of test in the product service:
+Which layer gets which kind of test in the product and user services:
 
 | Layer | Test | What is mocked |
 |---|---|---|
@@ -30,6 +33,9 @@ Which layer gets which kind of test in the product service:
 | `services/` | unit | the model module (`../models/*.js`) |
 | `models/` | e2e, real PostgreSQL | nothing |
 | `routes/` | e2e, supertest | nothing |
+| `clients/` | unit | `fetch` (`jest.spyOn(global, 'fetch')`) and the config module |
+| `middleware/` | unit | the config module |
+| `app.ts` | unit, supertest | the controller modules (and the token verifier in the user service) |
 
 Never mock Sequelize in a unit test. Only `models/` imports the table classes, so that layer is tested against the real database, and the layers above it mock the model module instead.
 
@@ -121,7 +127,7 @@ Each of these maps to a class of production failure:
 
 ### Modules
 
-`jest.mock` at module scope with a factory, then `jest.mocked` for typed access. In the product service, source files import with a `.js` suffix, and the mock path uses the same suffix (Jest's `moduleNameMapper` strips it).
+`jest.mock` at module scope with a factory, then `jest.mocked` for typed access. In the product and user services, source files import with a `.js` suffix, and the mock path uses the same suffix (Jest's `moduleNameMapper` strips it).
 
 ```ts
 import { findActiveProducts } from '../models/products.list.model.js';
@@ -139,7 +145,7 @@ const mockFindActiveProducts = jest.mocked(findActiveProducts);
 
 - Mock the module the code under test imports, not a module further down.
 - Set default return values in `beforeEach` (`mockFindActiveProducts.mockResolvedValue({ total: 0, rows: [] })`), so each test overrides only what it is about.
-- Return values carry over between tests in both workspaces. The product config sets `clearMocks` and `restoreMocks`, but in Jest 30 `clearMocks` only clears call history and `restoreMocks` only undoes `jest.spyOn`, so a `mockReturnValue` or an unused `mockReturnValueOnce` leaks into the next test. The web config resets nothing. In both, give every mock a default in `beforeEach`, or call `jest.resetAllMocks()` first, so a test never depends on what an earlier one left behind.
+- Return values carry over between tests in both workspaces. The product and user configs set `clearMocks` and `restoreMocks`, but in Jest 30 `clearMocks` only clears call history and `restoreMocks` only undoes `jest.spyOn`, so a `mockReturnValue` or an unused `mockReturnValueOnce` leaks into the next test. The web config resets nothing. In all of them, give every mock a default in `beforeEach`, or call `jest.resetAllMocks()` first, so a test never depends on what an earlier one left behind.
 
 ### Express request and response
 
@@ -213,7 +219,7 @@ Keep existing passing tests intact while doing this. Deleting a weak test loses 
 - [ ] Nothing mocked that could cheaply be called for real.
 - [ ] Web: queries by role and name with `COPY` strings, no TanStack Query mock, no dependence on the clock.
 - [ ] Fixtures use runtime types, production-shaped values and the spec's types.
-- [ ] `npm run test:unit -w services/product` or `npm run test -w web` passes, and `npm run type-check`, `npm run lint` and `npm run format:check` are clean.
+- [ ] `npm run test:unit -w services/product`, `npm run test:unit -w services/user` or `npm run test -w web` passes, and `npm run type-check`, `npm run lint` and `npm run format:check` are clean.
 
 ## 13. Related skills
 

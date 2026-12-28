@@ -1,0 +1,5 @@
+type: string
+minLength: 1
+maxLength: 100
+pattern: '^[^\x00-\x1F\x7F-\x9F]+$'
+description: Name of a ward or province. Surrounding spaces are trimmed, and control characters are rejected.

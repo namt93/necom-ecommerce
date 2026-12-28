@@ -1,10 +1,10 @@
-import { RenderRoutes } from '@/routes-config';
+import { RenderRoutes } from '@/routes-config/handle';
 import { useSyncCurrentUser } from '@/services/auth/useSyncCurrentUser';
 import { render, screen } from '@/test/test-utils';
 import Root from './Root';
 
 jest.mock('@/services/auth/useSyncCurrentUser');
-jest.mock('@/routes-config');
+jest.mock('@/routes-config/handle');
 
 describe('Root', () => {
   it('renders the routes and keeps the current user in sync', () => {

@@ -1,6 +1,9 @@
 import { Op, QueryTypes, literal, where } from 'sequelize';
 import { sequelize } from '../../../db.js';
-import { Category, Product, ProductImage, ProductVariant } from '../../../models/index.js';
+import { Category } from '../../../models/category.model.js';
+import { Product } from '../../../models/product.model.js';
+import { ProductImage } from '../../../models/product-image.model.js';
+import { ProductVariant } from '../../../models/product-variant.model.js';
 import { countingVariant, matchesSelectedOptions } from './counting-variants.js';
 
 export type ProductListFilters = {
