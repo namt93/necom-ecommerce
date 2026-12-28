@@ -1,6 +1,9 @@
 import { QueryTypes } from 'sequelize';
 import { sequelize } from '../../../db.js';
-import { Category, Product, ProductImage, ProductVariant } from '../../../models/index.js';
+import { Category } from '../../../models/category.model.js';
+import { Product } from '../../../models/product.model.js';
+import { ProductImage } from '../../../models/product-image.model.js';
+import { ProductVariant } from '../../../models/product-variant.model.js';
 
 export type ProductOptionRow = {
   variantId: string;

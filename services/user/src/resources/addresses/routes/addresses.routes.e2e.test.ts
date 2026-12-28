@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { UserAddress } from '../../../models/index.js';
+import { UserAddress } from '../../../models/user-address.model.js';
 import { startTestApp, type TestApp } from '../../../test/app.js';
 import { setupUserSchema } from '../../../test/database.js';
 

@@ -1,6 +1,9 @@
 import { QueryTypes, type Transaction } from 'sequelize';
 import { sequelize } from '../../src/db.js';
-import { Category, Product, ProductImage, ProductVariant } from '../../src/models/index.js';
+import { Category } from '../../src/models/category.model.js';
+import { Product } from '../../src/models/product.model.js';
+import { ProductImage } from '../../src/models/product-image.model.js';
+import { ProductVariant } from '../../src/models/product-variant.model.js';
 import { SeedFailure } from './seed-error.js';
 import { Seeder, optionValueKey, productKey, type SeededVariant } from './seeder.js';
 

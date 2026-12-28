@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { User } from '../../../models/index.js';
+import { User } from '../../../models/user.model.js';
 import { startTestApp, type TestApp } from '../../../test/app.js';
 import { setupUserSchema } from '../../../test/database.js';
 

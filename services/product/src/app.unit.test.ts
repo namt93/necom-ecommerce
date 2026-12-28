@@ -3,11 +3,15 @@ import { load } from 'js-yaml';
 import request from 'supertest';
 import { z } from 'zod';
 import { app } from './app.js';
-import { listProductsHandler } from './resources/products/controllers/index.js';
+import { listProductsHandler } from './resources/products/controllers/products.list.controller.js';
 
-jest.mock('./resources/products/controllers/index.js', () => ({
+jest.mock('./resources/products/controllers/products.get.controller.js', () => ({
   getProductHandler: jest.fn(),
+}));
+jest.mock('./resources/products/controllers/products.list.controller.js', () => ({
   listProductsHandler: jest.fn(),
+}));
+jest.mock('./resources/products/controllers/products.search.controller.js', () => ({
   searchProductsHandler: jest.fn(),
 }));
 

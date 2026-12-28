@@ -1,5 +1,5 @@
 import type { Transaction } from 'sequelize';
-import type { UserAddress } from '../../../models/index.js';
+import type { UserAddress } from '../../../models/user-address.model.js';
 import {
   clearDefaultAddress,
   countAddresses,

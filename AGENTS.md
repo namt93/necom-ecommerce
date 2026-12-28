@@ -104,11 +104,11 @@ src/
   app.ts          Express app, routes, error handler
   config.ts       read and validate env vars
   db.ts           Sequelize connection, registers the models
-  models/         sequelize-typescript table classes, shared by resources
+  models/         sequelize-typescript table classes, shared by resources, no index.ts
   middleware/     cross-resource Express middleware, for example the token verification files and requireAdmin
   resources/<resource>/
     routes/         map a URL to a controller
-    controllers/    HTTP only (validate req, call the service, send res), one file per action
+    controllers/    HTTP only (validate req, call the service, send res), one file per action, no index.ts
     services/       business logic and response types, never touches models
     models/         database access, the only layer that imports the table models in src/models
     schemas/        zod request validation, imports no other layer
@@ -163,7 +163,7 @@ db/
     config.ts               reads import.meta.env (VITE_ASSET_BASE, VITE_AUTH0_DOMAIN, VITE_AUTH0_CLIENT_ID, VITE_AUTH0_AUDIENCE). VITE_ variables are public, never put secrets in them
     routes/                 page-level views, default exports (Root.tsx, not-found.tsx, login/, products/)
     routes-config/          the route table: routes.tsx (ROUTES), types.ts (AppRoute), handle.tsx (RenderRoutes, renderRoute), PrivateRoute.tsx
-    modules/<feature>/      multi-file features embedded in routes: index.ts (single entry), components/, hooks/
+    modules/<feature>/      multi-file features embedded in routes: <Feature>.tsx, components/, hooks/
     components/<name>/      shared generic UI, one folder per component
     hooks/                  generic hooks (useDebouncedValue)
     services/request.ts     axios instance, apiUrls, typed get, AppQueryOptions
@@ -180,6 +180,7 @@ db/
 
   - What goes where:
     - `routes/` holds what a URL renders. `modules/` holds multi-file features that routes embed. `components/` holds generic UI reused across features.
+    - Don't add `index.ts` files that only re-export. Import from the file that defines the component, for example `@/modules/product-list/ProductList` or `@/routes/products/ProductListPage`.
     - Data hooks live in `services/api/<resource>/index.ts`, not next to components.
     - A route is `{ path, key, loginRequired?, component?, routes? }` in `routes-config/routes.tsx`. A route without `component` renders `<Outlet />`.
     - Use Material UI directly. No custom design-system package or wrapper library.

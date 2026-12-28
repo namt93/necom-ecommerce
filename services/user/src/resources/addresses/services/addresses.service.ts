@@ -1,5 +1,5 @@
 import type { components } from '@ecommerce/api-types/openapi';
-import type { UserAddress } from '../../../models/index.js';
+import type { UserAddress } from '../../../models/user-address.model.js';
 import {
   clearDefaultAddress,
   countAddresses,

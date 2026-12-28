@@ -38,8 +38,8 @@ src/
   App.tsx                  provider composition, then <Root />
   config.ts                import.meta.env (VITE_ASSET_BASE)
   routes/                  what a URL renders; default exports (Root.tsx, not-found.tsx, products/)
-  routes-config/           routes.tsx (ROUTES), types.ts, handle.tsx, PrivateRoute.tsx, index.ts
-  modules/<feature>/       multi-file features embedded in routes: index.ts, components/, hooks/
+  routes-config/           routes.tsx (ROUTES), types.ts, handle.tsx, PrivateRoute.tsx
+  modules/<feature>/       multi-file features embedded in routes: <Feature>.tsx, components/, hooks/
   components/<name>/       shared generic UI, named exports, one folder per component
   hooks/                   generic hooks (useDebouncedValue)
   services/request.ts      axios instance, apiUrls, typed get, AppQueryOptions
@@ -82,7 +82,7 @@ export function ProductCard({ product }: Props) {
 
 Location: `components/product-card/ProductCard.tsx`.
 
-Route components (`routes/`): `export default function` with a named function. A `routes/<name>/index.ts` re-exports the default. A page renders its heading (`h1`) and embeds a module; the module handles loading, error and empty with early returns, in that order.
+Route components (`routes/`): `export default function` with a named function. A page renders its heading (`h1`) and embeds a module; the module handles loading, error and empty with early returns, in that order.
 
 ```tsx
 export default function ProductListPage() {
@@ -108,7 +108,7 @@ return <ProductGrid items={data.items} />;
 
 Early returns must not unmount controls that hold user input. Render filters outside the component that returns early.
 
-A module exposes one entry: `modules/product-list/index.ts` exports `ProductList`. Other code imports from `@/modules/product-list`.
+Don't add `index.ts` files that only re-export. Import from the file that defines the component, for example `@/modules/product-list/ProductList`.
 
 State that should survive reload, sharing and the back button lives in URL search params (`useSearchParams`), not `useState`. Wrap the mapping in a hook (`useProductListParams`) that validates values and falls back to defaults.
 
@@ -343,7 +343,7 @@ it('shows an error and retries', async () => {
 | --- | --- |
 | New route | Component in `routes/<name>/`, default export, entry in `ROUTES` with a `ROUTE_NAMES` path |
 | Login-only route | `loginRequired: true` on the `AppRoute` |
-| New feature embedded in a route | `modules/<feature>/` with `index.ts`, `components/`, `hooks/` |
+| New feature embedded in a route | `modules/<feature>/` with `<Feature>.tsx`, `components/`, `hooks/` |
 | New reusable component | `components/<kebab-name>/<Name>.tsx`, named export, `Props` interface |
 | Fetch a list or item | `useQuery<Resource>` in `services/api/<resource>/index.ts`, key `[apiUrls.x, params]` |
 | Change server data | `useMutation<Action><Resource>`, `<Response, Error, Variables>`, invalidate on success |

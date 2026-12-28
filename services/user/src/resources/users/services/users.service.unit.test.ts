@@ -1,5 +1,5 @@
 import { fetchAuth0Profile } from '../../../clients/auth0-userinfo.js';
-import type { User } from '../../../models/index.js';
+import type { User } from '../../../models/user.model.js';
 import { findUserByAuthId } from '../models/users.find-by-auth-id.model.js';
 import { findOrCreateUserByAuthId } from '../models/users.find-or-create.model.js';
 import { getCurrentUser } from './users.service.js';

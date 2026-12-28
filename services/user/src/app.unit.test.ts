@@ -4,17 +4,27 @@ import { load } from 'js-yaml';
 import request from 'supertest';
 import { z } from 'zod';
 import { app } from './app.js';
-import { listAddressesHandler } from './resources/addresses/controllers/index.js';
+import { listAddressesHandler } from './resources/addresses/controllers/addresses.list.controller.js';
 
 jest.mock('./middleware/token-verifier.js', () => ({
   verifyToken: ((_req, _res, next) => next()) satisfies RequestHandler,
 }));
-jest.mock('./resources/users/controllers/index.js', () => ({ getMeHandler: jest.fn() }));
-jest.mock('./resources/addresses/controllers/index.js', () => ({
+jest.mock('./resources/users/controllers/users.me.controller.js', () => ({
+  getMeHandler: jest.fn(),
+}));
+jest.mock('./resources/addresses/controllers/addresses.create.controller.js', () => ({
   createAddressHandler: jest.fn(),
+}));
+jest.mock('./resources/addresses/controllers/addresses.delete.controller.js', () => ({
   deleteAddressHandler: jest.fn(),
+}));
+jest.mock('./resources/addresses/controllers/addresses.get.controller.js', () => ({
   getAddressHandler: jest.fn(),
+}));
+jest.mock('./resources/addresses/controllers/addresses.list.controller.js', () => ({
   listAddressesHandler: jest.fn(),
+}));
+jest.mock('./resources/addresses/controllers/addresses.update.controller.js', () => ({
   updateAddressHandler: jest.fn(),
 }));
 

@@ -1,6 +1,6 @@
 import { QueryTypes, type Transaction } from 'sequelize';
 import { sequelize } from '../../../db.js';
-import { UserAddress } from '../../../models/index.js';
+import { UserAddress } from '../../../models/user-address.model.js';
 import type { AddressCreateInput, AddressUpdateInput } from '../schemas/addresses.schema.js';
 
 const NEWEST_FIRST: [string, string][] = [

@@ -1,6 +1,6 @@
 import { Stack, Typography } from '@mui/material';
 import { COPY } from '@/constants/copy';
-import { ProductList } from '@/modules/product-list';
+import { ProductList } from '@/modules/product-list/ProductList';
 
 export default function ProductListPage() {
   return (

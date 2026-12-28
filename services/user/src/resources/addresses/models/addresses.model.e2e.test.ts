@@ -1,5 +1,5 @@
 import { UniqueConstraintError } from 'sequelize';
-import { UserAddress } from '../../../models/index.js';
+import { UserAddress } from '../../../models/user-address.model.js';
 import { setupUserSchema } from '../../../test/database.js';
 import { findAddress, findAddresses, withUserAddressLock } from './addresses.model.js';
 
