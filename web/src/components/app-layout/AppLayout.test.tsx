@@ -58,14 +58,19 @@ describe('AppLayout', () => {
 
     const header = screen.getByRole('banner');
     expect(within(header).queryByRole('link', { name: COPY.header.login })).not.toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: COPY.header.addresses })).toHaveAttribute(
+      'href',
+      '/account/addresses'
+    );
     await userEvent.click(within(header).getByRole('button', { name: COPY.header.logout }));
 
     expect(state.logout).toHaveBeenCalledTimes(1);
   });
 
-  it('shows no logout button when anonymous', () => {
+  it('shows no logout button or address book link when anonymous', () => {
     renderLayout();
 
+    expect(screen.queryByRole('link', { name: COPY.header.addresses })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: COPY.header.logout })).not.toBeInTheDocument();
   });
 });

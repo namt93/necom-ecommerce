@@ -1,7 +1,7 @@
 import { rest } from 'msw';
 import { server } from '@/test/server';
 import { setAccessTokenProvider } from '@/services/auth/token';
-import { get } from './request';
+import { addressUrl, get, patch, post, remove } from './request';
 
 const URL_PATH = '/api/things';
 
@@ -71,5 +71,49 @@ describe('get', () => {
     await get(URL_PATH);
 
     expect(authorization).toBeNull();
+  });
+});
+
+describe('addressUrl', () => {
+  it('encodes the id so it stays one path segment', () => {
+    expect(addressUrl('a/b')).toBe('/api/addresses/a%2Fb');
+  });
+});
+
+describe.each([
+  ['post', post, rest.post],
+  ['patch', patch, rest.patch],
+])('%s', (_name, send, handler) => {
+  it('sends the body as JSON and returns the response body', async () => {
+    let body: unknown;
+    server.use(
+      handler(URL_PATH, async (req, res, ctx) => {
+        body = await req.json();
+        return res(ctx.json({ ok: true }));
+      })
+    );
+
+    await expect(send(URL_PATH, { name: 'Áo' })).resolves.toEqual({ ok: true });
+    expect(body).toEqual({ name: 'Áo' });
+  });
+
+  it('rejects with the response status on an error', async () => {
+    server.use(handler(URL_PATH, (_req, res, ctx) => res(ctx.status(409))));
+
+    await expect(send(URL_PATH, {})).rejects.toMatchObject({ response: { status: 409 } });
+  });
+});
+
+describe('remove', () => {
+  it('resolves on a 204', async () => {
+    server.use(rest.delete(URL_PATH, (_req, res, ctx) => res(ctx.status(204))));
+
+    await expect(remove(URL_PATH)).resolves.toBeUndefined();
+  });
+
+  it('rejects with the response status on an error', async () => {
+    server.use(rest.delete(URL_PATH, (_req, res, ctx) => res(ctx.status(404))));
+
+    await expect(remove(URL_PATH)).rejects.toMatchObject({ response: { status: 404 } });
   });
 });
