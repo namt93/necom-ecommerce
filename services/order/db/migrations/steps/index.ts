@@ -14,15 +14,10 @@ type MigrationModule = {
   down: (context: MigrationContext) => Promise<void>;
 };
 
-const BASELINE_FILE: string | null = null;
+const BASELINE_FILE = 'db_schema_20261230.sql';
 const MIGRATIONS_DIR = path.resolve(import.meta.dirname, '..');
 
 export async function runSQLMigrations(sequelize: Sequelize): Promise<void> {
-  if (BASELINE_FILE === null) {
-    console.log('Baseline skipped: this service has no baseline file yet');
-    return;
-  }
-
   const [{ count }] = await sequelize.query<{ count: string }>(
     "SELECT count(*) AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_name <> 'SequelizeMeta'",
     { type: QueryTypes.SELECT }
