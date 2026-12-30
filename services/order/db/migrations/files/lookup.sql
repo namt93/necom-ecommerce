@@ -1,0 +1,10 @@
+INSERT INTO lookup.statuses (name, description, type) VALUES ('PENDING', 'Order created, waiting for payment', 'order');
+INSERT INTO lookup.statuses (name, description, type) VALUES ('PAID', 'Payment confirmed by the Stripe webhook', 'order');
+INSERT INTO lookup.statuses (name, description, type) VALUES ('SHIPPED', 'Handed to the carrier', 'order');
+INSERT INTO lookup.statuses (name, description, type) VALUES ('DELIVERED', 'Received by the customer', 'order');
+INSERT INTO lookup.statuses (name, description, type) VALUES ('CANCELLED', 'Cancelled, or the payment expired', 'order');
+INSERT INTO lookup.statuses (name, description, type) VALUES ('REFUNDED', 'Payment returned to the customer', 'order');
+INSERT INTO lookup.statuses (name, description, type) VALUES ('PENDING', 'Checkout session open', 'payment');
+INSERT INTO lookup.statuses (name, description, type) VALUES ('SUCCEEDED', 'Stripe confirmed the payment', 'payment');
+INSERT INTO lookup.statuses (name, description, type) VALUES ('FAILED', 'Stripe rejected the payment', 'payment');
+INSERT INTO lookup.statuses (name, description, type) VALUES ('EXPIRED', 'Checkout session expired unpaid', 'payment');

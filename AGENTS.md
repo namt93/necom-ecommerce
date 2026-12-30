@@ -96,7 +96,7 @@ The user service stores delivery addresses in `user_addresses` and serves them a
 
 ## Order schema
 
-The baseline is `services/order/db/migrations/files/db_schema_20261230.sql`.
+The baseline is `services/order/db/migrations/files/db_schema_20261230.sql` (tables) plus `files/lookup.sql` (the lookup rows). `db:migrate` loads both into an empty database in one transaction. Both are frozen once applied, so a new status needs a migration.
 
 - `lookup.statuses` (`id`, `name`, `description`, `type`) holds the order and payment statuses. `orders.status_id` and `payments.status_id` reference it. Always look a status up by `type` and `name` together: `PENDING` exists for both types, and the database doesn't stop an order from getting a payment status.
 - `orders.idempotency_key` is a UUID the web app creates when checkout starts and resends on every retry. It is unique per user, and a repeated key returns the existing order.

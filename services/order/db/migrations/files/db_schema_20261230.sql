@@ -10,18 +10,6 @@ CREATE TABLE lookup.statuses (
   CONSTRAINT statuses_type_name_unique UNIQUE (type, name)
 );
 
-INSERT INTO lookup.statuses (id, name, description, type) VALUES
-  ('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1a01', 'PENDING', 'Order created, waiting for payment', 'order'),
-  ('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1a02', 'PAID', 'Payment confirmed by the Stripe webhook', 'order'),
-  ('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1a03', 'SHIPPED', 'Handed to the carrier', 'order'),
-  ('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1a04', 'DELIVERED', 'Received by the customer', 'order'),
-  ('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1a05', 'CANCELLED', 'Cancelled, or the payment expired', 'order'),
-  ('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1a06', 'REFUNDED', 'Payment returned to the customer', 'order'),
-  ('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1b01', 'PENDING', 'Checkout session open', 'payment'),
-  ('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1b02', 'SUCCEEDED', 'Stripe confirmed the payment', 'payment'),
-  ('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1b03', 'FAILED', 'Stripe rejected the payment', 'payment'),
-  ('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1b04', 'EXPIRED', 'Checkout session expired unpaid', 'payment');
-
 CREATE TABLE carts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id varchar(255) NOT NULL UNIQUE,

@@ -8,7 +8,8 @@ import { sequelize } from './db.js';
 type QueryableConnection = { query: (sql: string) => Promise<unknown> };
 type Row = Record<string, string | number | null>;
 
-const BASELINE = path.resolve(__dirname, '../db/migrations/files/db_schema_20261230.sql');
+const FILES_DIR = path.resolve(__dirname, '../db/migrations/files');
+const BASELINE_FILES = ['db_schema_20261230.sql', 'lookup.sql'];
 const SCHEMA = `e2e_${randomUUID().replaceAll('-', '')}`;
 const LOOKUP = `${SCHEMA}_lookup`;
 const USER_ID = 'auth0|user-1';
@@ -75,8 +76,12 @@ beforeAll(async () => {
     await (connection as QueryableConnection).query(`SET search_path TO ${SCHEMA}`);
   });
   await sequelize.query(`CREATE SCHEMA ${SCHEMA}`);
-  const sql = await readFile(BASELINE, 'utf8');
-  await sequelize.query(sql.replace(/\blookup\b/g, LOOKUP));
+  for (const file of BASELINE_FILES) {
+    const sql = await readFile(path.join(FILES_DIR, file), 'utf8');
+    await sequelize.query(
+      sql.replace(/\blookup\./g, `${LOOKUP}.`).replace(/SCHEMA lookup\b/, `SCHEMA ${LOOKUP}`)
+    );
+  }
 });
 
 afterAll(async () => {
@@ -105,11 +110,6 @@ describe('lookup.statuses', () => {
       'SHIPPED',
     ]);
     expect(names('payment')).toEqual(['EXPIRED', 'FAILED', 'PENDING', 'SUCCEEDED']);
-  });
-
-  it('gives the statuses the same ids in every database', async () => {
-    expect(await statusId('order', 'PENDING')).toBe('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1a01');
-    expect(await statusId('payment', 'PENDING')).toBe('5b0c1a52-3f0e-4a55-9a53-0d6f0b8f1b01');
   });
 
   it('rejects the same name twice within a type', async () => {

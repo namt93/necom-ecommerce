@@ -14,7 +14,7 @@ type MigrationModule = {
   down: (context: MigrationContext) => Promise<void>;
 };
 
-const BASELINE_FILE = 'db_schema_20261230.sql';
+const BASELINE_FILES = ['db_schema_20261230.sql', 'lookup.sql'];
 const MIGRATIONS_DIR = path.resolve(import.meta.dirname, '..');
 
 export async function runSQLMigrations(sequelize: Sequelize): Promise<void> {
@@ -28,11 +28,13 @@ export async function runSQLMigrations(sequelize: Sequelize): Promise<void> {
     return;
   }
 
-  const sql = await readFile(path.join(MIGRATIONS_DIR, 'files', BASELINE_FILE), 'utf8');
   await sequelize.transaction(async (transaction) => {
-    await sequelize.query(sql, { transaction });
+    for (const file of BASELINE_FILES) {
+      const sql = await readFile(path.join(MIGRATIONS_DIR, 'files', file), 'utf8');
+      await sequelize.query(sql, { transaction });
+      console.log(`Baseline ${file} applied`);
+    }
   });
-  console.log(`Baseline ${BASELINE_FILE} applied`);
 }
 
 export async function runMigrations(
