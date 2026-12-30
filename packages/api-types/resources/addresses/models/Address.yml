@@ -1,0 +1,17 @@
+type: object
+required: [id, recipientName, phone, addressLine, ward, province, isDefault]
+properties:
+  id:
+    $ref: ./AddressId.yml
+  recipientName:
+    type: string
+  phone:
+    type: string
+  addressLine:
+    type: string
+  ward:
+    type: string
+  province:
+    type: string
+  isDefault:
+    type: boolean

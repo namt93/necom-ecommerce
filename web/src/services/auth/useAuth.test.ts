@@ -89,3 +89,17 @@ describe('useAuth', () => {
     expect(sessionStorage.getItem('necom:login-retry')).toBeNull();
   });
 });
+
+describe('useAuth and the address prompt', () => {
+  it.each(['login', 'logout'] as const)('forgets on %s that it was dismissed', async (action) => {
+    loginWithRedirect.mockResolvedValue(undefined);
+    logout.mockResolvedValue(undefined);
+    mockAuth0({ isAuthenticated: true, user: { sub: 'auth0|abc' } });
+    localStorage.setItem('necom:address-prompt-dismissed', 'true');
+
+    const { result } = renderHook(() => useAuth());
+    await result.current[action]();
+
+    expect(localStorage.getItem('necom:address-prompt-dismissed')).toBeNull();
+  });
+});

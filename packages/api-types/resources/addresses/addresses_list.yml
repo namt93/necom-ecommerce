@@ -1,0 +1,30 @@
+operationId: addresses_list
+tags: [Addresses]
+summary: List the caller's addresses
+description: Returns every address of the token subject, the default first and then newest first. A user has at most 20, so there is no paging and `offset` is always 0.
+security:
+  - bearerAuth: []
+parameters:
+  - name: userId
+    in: query
+    required: true
+    description: Must equal the access token's subject. Any other value is a 404.
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 255
+responses:
+  '200':
+    description: The addresses.
+    content:
+      application/json:
+        schema:
+          $ref: ./models/AddressListResponse.yml
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '401':
+    $ref: ../../shared/responses/Unauthorized.yml
+  '404':
+    $ref: ../../shared/responses/NotFound.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml

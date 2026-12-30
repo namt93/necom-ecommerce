@@ -10,6 +10,8 @@ tags:
     description: Browse and search the product catalog.
   - name: Users
     description: The signed-in user's profile.
+  - name: Addresses
+    description: The signed-in user's saved delivery addresses.
 paths:
   /products:
     get:
@@ -139,6 +141,166 @@ paths:
           $ref: '#/components/responses/ServerError'
         '502':
           $ref: '#/components/responses/BadGateway'
+  /addresses:
+    get:
+      operationId: addresses_list
+      tags:
+        - Addresses
+      summary: List the caller's addresses
+      description: Returns every address of the token subject, the default first and then newest first. A user has at most 20, so there is no paging and `offset` is always 0.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          description: Must equal the access token's subject. Any other value is a 404.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+      responses:
+        '200':
+          description: The addresses.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      operationId: addresses_create
+      tags:
+        - Addresses
+      summary: Create an address
+      description: A user has at most 20 addresses.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressCreateRequest'
+      responses:
+        '201':
+          description: The created address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /addresses/{id}:
+    get:
+      operationId: addresses_get
+      tags:
+        - Addresses
+      summary: Get an address
+      description: Another user's address is a 404, the same as one that does not exist.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/AddressId'
+      responses:
+        '200':
+          description: The address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    patch:
+      operationId: addresses_update
+      tags:
+        - Addresses
+      summary: Update an address
+      description: Changes the fields that are sent. Another user's address is a 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/AddressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressUpdateRequest'
+      responses:
+        '200':
+          description: The updated address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: addresses_delete
+      tags:
+        - Addresses
+      summary: Delete an address
+      description: Deleting the default makes the newest remaining address the default.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/AddressId'
+      responses:
+        '204':
+          description: The address was deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
 components:
   securitySchemes:
     bearerAuth:
@@ -446,6 +608,111 @@ components:
         avatarUrl:
           type: string
           nullable: true
+    AddressId:
+      type: string
+      format: uuid
+    Address:
+      type: object
+      required:
+        - id
+        - recipientName
+        - phone
+        - addressLine
+        - ward
+        - province
+        - isDefault
+      properties:
+        id:
+          $ref: '#/components/schemas/AddressId'
+        recipientName:
+          type: string
+        phone:
+          type: string
+        addressLine:
+          type: string
+        ward:
+          type: string
+        province:
+          type: string
+        isDefault:
+          type: boolean
+    AddressListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              maxItems: 20
+              items:
+                $ref: '#/components/schemas/Address'
+    AddressRecipientName:
+      type: string
+      minLength: 1
+      maxLength: 255
+      pattern: ^[^\x00-\x1F\x7F-\x9F]+$
+      description: Who receives the parcel. Surrounding spaces are trimmed, and control characters are rejected.
+    AddressPhone:
+      type: string
+      pattern: ^0\d{9}$
+      description: 10 digits starting with 0. Surrounding spaces are trimmed.
+    AddressLine:
+      type: string
+      minLength: 1
+      maxLength: 255
+      pattern: ^[^\x00-\x1F\x7F-\x9F]+$
+      description: House number and street. Surrounding spaces are trimmed, and control characters are rejected.
+    AddressArea:
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: ^[^\x00-\x1F\x7F-\x9F]+$
+      description: Name of a ward or province. Surrounding spaces are trimmed, and control characters are rejected.
+    AddressCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - recipientName
+        - phone
+        - addressLine
+        - ward
+        - province
+      properties:
+        recipientName:
+          $ref: '#/components/schemas/AddressRecipientName'
+        phone:
+          $ref: '#/components/schemas/AddressPhone'
+        addressLine:
+          $ref: '#/components/schemas/AddressLine'
+        ward:
+          $ref: '#/components/schemas/AddressArea'
+        province:
+          $ref: '#/components/schemas/AddressArea'
+        isDefault:
+          type: boolean
+          description: Make this the default address. The first address is always the default.
+    AddressUpdateRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        recipientName:
+          $ref: '#/components/schemas/AddressRecipientName'
+        phone:
+          $ref: '#/components/schemas/AddressPhone'
+        addressLine:
+          $ref: '#/components/schemas/AddressLine'
+        ward:
+          $ref: '#/components/schemas/AddressArea'
+        province:
+          $ref: '#/components/schemas/AddressArea'
+        isDefault:
+          type: boolean
+          enum:
+            - true
+          description: Only true is accepted. To change the default, set another address as default.
   responses:
     BadRequest:
       description: The request is invalid. For a validation error, `details` lists each invalid field. A missing or non-JSON body also gets 400, without `details`.
@@ -489,6 +756,12 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     BadGateway:
       description: An upstream service failed or returned unusable data. Retry the request later.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: The request conflicts with the current state of the resource.
       content:
         application/json:
           schema:
