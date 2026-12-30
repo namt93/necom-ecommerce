@@ -1,5 +1,6 @@
 import { AppLayout } from '@/components/app-layout/AppLayout';
 import { ROUTE_NAMES } from '@/config/routeNames';
+import AddressesPage from '@/routes/addresses/AddressesPage';
 import LoginPage from '@/routes/login/LoginPage';
 import NotFound from '@/routes/not-found';
 import ProductDetailPage from '@/routes/product-detail/ProductDetailPage';
@@ -15,6 +16,12 @@ export const ROUTES: AppRoute[] = [
       { path: ROUTE_NAMES.home, key: 'products', component: ProductListPage },
       { path: ROUTE_NAMES.product, key: 'product', component: ProductDetailPage },
       { path: ROUTE_NAMES.login, key: 'login', component: LoginPage },
+      {
+        path: ROUTE_NAMES.addresses,
+        key: 'addresses',
+        loginRequired: true,
+        component: AddressesPage,
+      },
       { path: '*', key: 'not-found', component: NotFound },
     ],
   },

@@ -12,6 +12,7 @@ import {
 import {
   Logout as LogoutIcon,
   PersonOutline as AccountIcon,
+  PlaceOutlined as AddressIcon,
   ShoppingCartOutlined as CartIcon,
 } from '@mui/icons-material';
 import { Link as RouterLink, Outlet } from 'react-router';
@@ -47,6 +48,18 @@ export function AppLayout() {
               />
             </Link>
             <Stack direction="row" spacing={0.5}>
+              {isAuthenticated && (
+                <Tooltip title={COPY.header.addresses}>
+                  <IconButton
+                    component={RouterLink}
+                    to={ROUTE_NAMES.addresses}
+                    color="inherit"
+                    aria-label={COPY.header.addresses}
+                  >
+                    <AddressIcon />
+                  </IconButton>
+                </Tooltip>
+              )}
               {isAuthenticated ? (
                 <Tooltip title={COPY.header.logout}>
                   <IconButton

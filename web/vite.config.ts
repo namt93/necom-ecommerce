@@ -17,6 +17,10 @@ export default defineConfig({
         target: 'http://localhost:3013',
         changeOrigin: true,
       },
+      '/api/addresses': {
+        target: 'http://localhost:3013',
+        changeOrigin: true,
+      },
     },
   },
 });

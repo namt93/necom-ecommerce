@@ -223,7 +223,7 @@ npm run dev -w web                # http://localhost:5173
 npm run test -w web               # Jest + React Testing Library + msw
 ```
 
-The home page is the product list: search, sort and pagination, with the state in the URL (`?search=`, `?sort=newest|name-asc|name-desc`, `?page=`). Browsing needs no login. Visitors can sign in with Auth0, and the app then calls `GET /api/users/me`. The dev server proxies `/api/products` to the product service on port 3012 and `/api/users` to the user service on port 3013, so start both (`npm run dev -w services/product` and `npm run dev -w services/user`). The web app doesn't call `/api/addresses` yet; its first caller needs an `/api/addresses` proxy entry (port 3013) in `web/vite.config.ts`. `web/src` is organised as described in `AGENTS.md`.
+The home page is the product list: search, sort and pagination, with the state in the URL (`?search=`, `?sort=newest|name-asc|name-desc`, `?page=`). Browsing needs no login. Visitors can sign in with Auth0, and the app then calls `GET /api/users/me`. The dev server proxies `/api/products` to the product service on port 3012 and `/api/users` and `/api/addresses` to the user service on port 3013, so start both (`npm run dev -w services/product` and `npm run dev -w services/user`). Signed-in users manage delivery addresses at `/account/addresses`, and are asked to add one when they have none. `web/src` is organised as described in `AGENTS.md`.
 
 ### Checks
 

@@ -1,18 +1,18 @@
 ---
 name: react-vite-patterns
-description: React 18 + Vite + TypeScript patterns for the storefront in `web/`. Use when creating routes, modules, components, data hooks or forms, styling with Material UI, or writing component tests. Covers the `web/src` folder layout, Material UI v5 `styled()`, TanStack Query v5 hooks (`useQuery<Resource>` in `services/api/<resource>`), React Router 7 library mode (the `ROUTES` table, `PrivateRoute`, `useAuth`), copy constants, the `@/` import alias, and Jest + React Testing Library + msw, plus ecommerce patterns for money, cart, checkout polling and feature flags. Formik + Yup are installed but not used yet.
+description: React 18 + Vite + TypeScript patterns for the storefront in `web/`. Use when creating routes, modules, components, data hooks or forms, styling with Material UI, or writing component tests. Covers the `web/src` folder layout, Material UI v5 `styled()`, TanStack Query v5 hooks (`useQuery<Resource>` in `services/api/<resource>`), React Router 7 library mode (the `ROUTES` table, `PrivateRoute`, `useAuth`), copy constants, the `@/` import alias, and Jest + React Testing Library + msw, plus ecommerce patterns for money, cart, checkout polling and feature flags, and Formik + Yup forms.
 ---
 
 # React + Vite patterns for `web/`
 
-- The web app only calls relative `/api/...` paths, through the gateway or Vite's dev proxy (`server.proxy` in `vite.config.ts`, one entry per service; only `/api/products` today). Never call a service port directly.
+- The web app only calls relative `/api/...` paths, through the gateway or Vite's dev proxy (`server.proxy` in `vite.config.ts`, one entry per path prefix: `/api/products`, `/api/users`, `/api/addresses`). Never call a service port directly.
 - TypeScript strict, no `any`, no `@ts-ignore`, no code comments. `verbatimModuleSyntax` and `erasableSyntaxOnly` are on: use `import type`, and no enums, namespaces or constructor parameter properties.
 - Code examples below carry no comments except the ❌/✅ labels.
 - Every user-visible string lives in `constants/copy.ts` (Vietnamese).
 
 ## 1. Setup the conventions assume
 
-Installed with exact versions: React 18.3.1, Vite 8, TypeScript 6, `@mui/material` and `@mui/icons-material` 5.16.7, emotion, `@tanstack/react-query` 5.51.23 (+ devtools), `react-router` 7.13.0, `axios`, Jest 30 with ts-jest and `jest-environment-jsdom`, React Testing Library, user-event, jest-dom, msw 1.3.5. `formik` and `yup` are installed but not used yet (section 9). Check the installed package's types before using an API you're unsure about.
+Installed with exact versions: React 18.3.1, Vite 8, TypeScript 6, `@mui/material` and `@mui/icons-material` 5.16.7, emotion, `@tanstack/react-query` 5.51.23 (+ devtools), `react-router` 7.13.0, `axios`, Jest 30 with ts-jest and `jest-environment-jsdom`, React Testing Library, user-event, jest-dom, msw 1.3.5. Forms use `formik` with `yup` (section 9). Check the installed package's types before using an API you're unsure about.
 
 The `@/` alias must be set in both places. Don't add `baseUrl` (deprecated in TypeScript 6).
 
@@ -36,21 +36,21 @@ The `paths` entry goes in `tsconfig.app.json`. Jest doesn't read the Vite alias,
 src/
   main.tsx                 createRoot, StrictMode, <App />
   App.tsx                  provider composition, then <Root />
-  config.ts                import.meta.env (VITE_ASSET_BASE)
+  config.ts                import.meta.env (VITE_ASSET_BASE, VITE_AUTH0_*)
   routes/                  what a URL renders; default exports (Root.tsx, not-found.tsx, products/)
   routes-config/           routes.tsx (ROUTES), types.ts, handle.tsx, PrivateRoute.tsx
   modules/<feature>/       multi-file features embedded in routes: <Feature>.tsx, components/, hooks/
   components/<name>/       shared generic UI, named exports, one folder per component
   hooks/                   generic hooks (useDebouncedValue)
-  services/request.ts      axios instance, apiUrls, typed get, AppQueryOptions
+  services/request.ts      axios instance, apiUrls, typed get, post, patch and remove, AppQueryOptions
   services/api/<resource>/index.ts   TanStack hooks
-  services/auth/useAuth.ts
+  services/auth/           useAuth.ts (all that callers use), AuthProvider.tsx, token.ts, useSyncCurrentUser.ts
   config/routeNames.ts     ROUTE_NAMES
   constants/copy.ts
   theme/theme.ts
-  types/                   hand-written API types
+  types/                   API types aliased from @ecommerce/api-types, request state types
   utils/
-  test/                    setup.ts, test-utils.tsx
+  test/                    setup.ts, server.ts, test-utils.tsx, auth.ts (authState), shared fixtures
 ```
 
 - `routes/` holds what a URL renders. `modules/` holds multi-file features that routes embed. `components/` holds generic UI reused across features (`ProductCard`, `PriceTag`).
@@ -145,8 +145,12 @@ export const ROUTES: AppRoute[] = [
 
 ```tsx
 export function PrivateRoute({ children }: Props) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
+
+  if (isLoading) {
+    return <LinearProgress aria-label={COPY.loading} />;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to={ROUTE_NAMES.login} replace state={{ returnTo: location }} />;
@@ -156,18 +160,23 @@ export function PrivateRoute({ children }: Props) {
 }
 ```
 
-- `useAuth()` in `services/auth/useAuth.ts` returns `{ isAuthenticated, user }` (`AuthState` in `types/auth.ts`). Callers depend on this hook only. Today it returns an anonymous state; when login arrives only its internals change.
-- `services/request.ts` exports the axios instance so a request interceptor can attach a token later. Don't add token logic or storage until the storage decision is made (see the security review skill).
-- Don't read auth state anywhere except through `useAuth()`. Don't add an auth context or provider before login exists.
+- `useAuth()` in `services/auth/useAuth.ts` wraps the Auth0 SPA SDK and returns `{ isAuthenticated, isLoading, user, login, logout }` (`AuthState` in `types/auth.ts`). `user.id` is the token's `sub`. Callers depend on this hook only.
+- Don't read auth state anywhere except through `useAuth()`. `AuthProvider` sits inside `BrowserRouter`; don't add another auth context.
+- The Auth0 SDK manages tokens (see "Authentication and authorization" in `AGENTS.md`). The request interceptor in `services/request.ts` attaches the bearer token when there is one, so never read, store or pass tokens yourself.
+- A query for a protected endpoint is enabled only when `isAuthenticated`, and doesn't retry a 401.
 
 ## 5. Data fetching with TanStack Query
 
-`services/request.ts` is the only place that calls axios. It has a 30 second timeout, relative URLs, `apiUrls`, a typed `get<T>` that returns `response.data` and forwards the abort `signal`, and the `AppQueryOptions<T>` type. Don't log request data or responses. Add `post`, `patch` and `delete` helpers when the first mutation needs them.
+`services/request.ts` is the only place that calls axios. It has a 30 second timeout, relative URLs, `apiUrls`, a typed `get<T>` that returns `response.data` and forwards the abort `signal`, typed `post<T>` and `patch<T>`, `remove` for DELETE, and the `AppQueryOptions<T>` type. Don't log request data or responses.
 
 ```ts
 export const apiClient = axios.create({ timeout: 30_000 });
 
-export const apiUrls = { products: '/api/products' } as const;
+export const apiUrls = {
+  products: '/api/products',
+  currentUser: '/api/users/me',
+  addresses: '/api/addresses',
+} as const;
 
 export type AppQueryOptions<T> = Omit<UseQueryOptions<T, AxiosError>, 'queryKey'>;
 ```
@@ -197,7 +206,7 @@ export function useQueryProducts(
 
 `QueryClient` defaults: `refetchOnWindowFocus: false`, `staleTime` 60 seconds, `retry: 1`.
 
-Response types are hand-written in `types/<resource>.ts` and must match the service's types. Don't copy server data into `useState` or fetch in `useEffect`; read it from the query.
+Response and request body types are aliases of `components['schemas']` from `@ecommerce/api-types/openapi`, declared in `types/<resource>.ts`. Don't hand-write them. Query parameter and UI state types are hand-written. Don't copy server data into `useState` or fetch in `useEffect`; read it from the query.
 
 ## 6. Copy
 
@@ -253,13 +262,13 @@ const StockBadge = styled('span', {
 
 Don't export non-components from a component file: the `react-refresh/only-export-components` lint rule fails. Put shared styled pieces in their own file.
 
-## 9. Formik + Yup forms (planned, not yet used)
+## 9. Formik + Yup forms
 
-Formik 2.4.2 and Yup 1.2.0 are installed for the login and checkout forms. No form exists yet. Rules for when the first one is built:
+Formik 2.4.2 and Yup 1.2.0. The first form is `modules/addresses/components/AddressFormDialog.tsx`, with its schema in `modules/addresses/addressSchema.ts`. Rules:
 - Trim in the Yup schema, not in `onChange`. Run `schema.cast(values)` in `onSubmit`.
 - Type the form with `useFormik<FormValues>`; derive `FormValues` from `Yup.InferType`.
 - Spread `getFieldProps` on each `TextField`. Show errors only for touched fields.
-- Disable inputs and the submit button while `isSubmitting`. Return the promise from `onSubmit` (use `mutateAsync`).
+- Disable inputs and the submit button while the save is pending (the mutation's `isPending` with `mutate`, or `isSubmitting` when `onSubmit` returns the `mutateAsync` promise).
 - Server validation is the source of truth; the Yup schema is for fast feedback. Error messages come from `COPY`.
 
 ## 10. Imports
@@ -287,7 +296,7 @@ import { ProductCard } from './ProductCard';
 - Test the data hooks in `services/api/` with the real TanStack Query through `renderHook` and an msw handler: `server.use(rest.get(apiUrls.products, (req, res, ctx) => res(ctx.json(body))))`, with `server` from `@/test/server`.
 - For debounces, use `jest.useFakeTimers()` with `userEvent.setup({ advanceTimers: jest.advanceTimersByTime })`, and restore real timers after each test.
 - Match formatted prices with `getByPrice` / `queryAllByPrice` from `@/test/price` (they ignore the non-breaking space in `formatPrice`).
-- Never use `as unknown as`. Cast a partial query result straight to `ReturnType<typeof useQueryProducts>`.
+- Never use `as unknown as`. Cast a partial query result straight to `ReturnType<typeof useQueryProducts>`. A mutation result with a `jest.fn()` as `mutate` doesn't overlap enough for that, so cast it through `Partial`: `value as Partial<Mutation> as Mutation`, where `type Mutation = ReturnType<typeof useMutationCreateAddress>`.
 - Query priority: `getByRole`, then `getByLabelText`, then `getByText`, then `getByTestId`.
 - Test what the user sees (loading, error and retry, empty, success, URL-driven state), not internals.
 - jsdom lacks `window.scrollTo`: spy on it (`jest.spyOn(window, 'scrollTo').mockImplementation(() => {})`). `window.location` can't be replaced or spied on in jsdom 26, so don't assert `location.reload()` calls.
