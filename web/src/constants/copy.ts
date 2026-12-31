@@ -9,6 +9,7 @@ export const COPY = {
     login: 'Đăng nhập',
     logout: 'Đăng xuất',
     cart: 'Giỏ hàng',
+    cartWithCount: (count: number) => `Giỏ hàng, ${count} sản phẩm`,
     addresses: 'Sổ địa chỉ',
   },
   auth: {

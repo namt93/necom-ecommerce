@@ -1,5 +1,6 @@
 import {
   AppBar,
+  Badge,
   Box,
   Container,
   IconButton,
@@ -19,10 +20,14 @@ import { Link as RouterLink, Outlet } from 'react-router';
 import { ROUTE_NAMES } from '@/config/routeNames';
 import logo from '@/assets/img/necom-logo-light.svg';
 import { COPY } from '@/constants/copy';
+import { useQueryCart } from '@/services/api/cart';
 import { useAuth } from '@/services/auth/useAuth';
 
 export function AppLayout() {
   const { isAuthenticated, logout } = useAuth();
+  const { data: cart } = useQueryCart();
+  const cartCount = cart?.items.length ?? 0;
+  const cartLabel = cartCount > 0 ? COPY.header.cartWithCount(cartCount) : COPY.header.cart;
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -87,9 +92,11 @@ export function AppLayout() {
                   component={RouterLink}
                   to={ROUTE_NAMES.cart}
                   color="inherit"
-                  aria-label={COPY.header.cart}
+                  aria-label={cartLabel}
                 >
-                  <CartIcon />
+                  <Badge badgeContent={cartCount} color="error">
+                    <CartIcon />
+                  </Badge>
                 </IconButton>
               </Tooltip>
             </Stack>
