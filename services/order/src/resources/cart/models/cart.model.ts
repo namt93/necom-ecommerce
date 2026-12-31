@@ -52,18 +52,33 @@ export async function addCartItem(
   });
 }
 
+async function withLockedItem<T>(
+  userId: string,
+  id: string,
+  work: (item: CartItem, transaction: Transaction) => Promise<T>
+): Promise<T | null> {
+  return sequelize.transaction(async (transaction) => {
+    const cart = await Cart.findOne({ where: { userId }, lock: true, transaction });
+    if (!cart) return null;
+    const item = await CartItem.findOne({ where: { id, cartId: cart.id }, transaction });
+    return item ? work(item, transaction) : null;
+  });
+}
+
 export async function updateCartItemQuantity(
   userId: string,
   id: string,
   quantity: number
 ): Promise<CartItem | null> {
-  const item = await CartItem.findOne({ where: { id }, include: [ownedBy(userId)] });
-  return item ? item.update({ quantity }) : null;
+  return withLockedItem(userId, id, (item, transaction) =>
+    item.update({ quantity }, { transaction })
+  );
 }
 
 export async function deleteCartItem(userId: string, id: string): Promise<boolean> {
-  const item = await CartItem.findOne({ where: { id }, include: [ownedBy(userId)] });
-  if (!item) return false;
-  await item.destroy();
-  return true;
+  const deleted = await withLockedItem(userId, id, async (item, transaction) => {
+    await item.destroy({ transaction });
+    return true;
+  });
+  return deleted ?? false;
 }

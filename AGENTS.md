@@ -101,7 +101,7 @@ The order service serves the cart at `/api/cart`, and the web app shows it at `/
 - Every route needs a token. A cart and its lines are filtered by the token's `sub`, and another user's line is a 404.
 - `GET /api/cart` returns the lines oldest first with current product details, and a `subtotal` of the in-stock lines. A line whose variant is no longer sold has `variant: null`.
 - `POST /api/cart/items` adds to the variant's line, capped at 99. A cart has at most 50 lines. An unknown variant is a 404, a sold-out one or a full cart a 409. The write locks the user's `carts` row, which is created on the first add.
-- `PATCH` and `DELETE /api/cart/items/:id` change only the line and don't call the product service.
+- `PATCH` and `DELETE /api/cart/items/:id` change only the line and don't call the product service. They lock the user's `carts` row too, so every cart write is serialized per user. A new write path must take the same lock.
 - Product details come from the product service's `POST /api/products/variants/lookup` (up to 50 ids, public) through `src/clients/product-variants.ts`, at `PRODUCT_SERVICE_URL` (default `http://localhost:3012`). If it fails, `GET` and `POST` answer `502` with `{ "error": "Bad gateway" }`.
 - The order service's error handler logs only the error name, the database error code and the constraint name.
 - Adding to the cart needs login. A signed-out shopper is sent to login and returns to the product.

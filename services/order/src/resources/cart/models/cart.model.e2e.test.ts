@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { sequelize } from '../../../db.js';
 import { Cart } from '../../../models/cart.model.js';
 import { setupOrderSchema } from '../../../test/database.js';
 import {
@@ -62,6 +63,25 @@ describe('cart model', () => {
 
     const items = await findCartItems(USER);
     expect(items.map((item) => item.quantity)).toEqual([3]);
+  });
+
+  it.each([
+    ['a change', (id: string) => updateCartItemQuantity(USER, id, 5)],
+    ['a removal', (id: string) => deleteCartItem(USER, id)],
+  ])('makes %s wait for a write that holds the cart', async (_label, write) => {
+    const { id } = await add(USER, randomUUID());
+    const events: string[] = [];
+    let pending: Promise<unknown> = Promise.resolve();
+
+    await sequelize.transaction(async (transaction) => {
+      await Cart.findOne({ where: { userId: USER }, lock: true, transaction });
+      pending = write(id).then(() => events.push('write'));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      events.push('release');
+    });
+    await pending;
+
+    expect(events).toEqual(['release', 'write']);
   });
 
   it("changes and removes only the user's own line", async () => {
