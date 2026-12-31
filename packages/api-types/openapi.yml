@@ -23,7 +23,7 @@ paths:
       $ref: ./resources/products/products_search.yml
   /products/variants/lookup:
     post:
-      $ref: ./resources/products/products_variants_lookup.yml
+      $ref: ./resources/products/products_variants_search.yml
   /products/{slug}:
     get:
       $ref: ./resources/products/products_get.yml

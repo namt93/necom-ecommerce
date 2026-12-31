@@ -57,7 +57,7 @@ export interface paths {
          * Look up variants by id
          * @description Returns the current details of the given variants. Unknown ids and variants of inactive products are left out, and the order is not guaranteed.
          */
-        post: operations["products_variants_lookup"];
+        post: operations["products_variants_search"];
         delete?: never;
         options?: never;
         head?: never;
@@ -587,7 +587,7 @@ export interface operations {
             500: components["responses"]["ServerError"];
         };
     };
-    products_variants_lookup: {
+    products_variants_search: {
         parameters: {
             query?: never;
             header?: never;

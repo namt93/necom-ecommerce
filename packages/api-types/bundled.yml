@@ -97,7 +97,7 @@ paths:
           $ref: '#/components/responses/ServerError'
   /products/variants/lookup:
     post:
-      operationId: products_variants_lookup
+      operationId: products_variants_search
       tags:
         - Products
       summary: Look up variants by id
