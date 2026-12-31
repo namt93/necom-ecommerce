@@ -31,7 +31,7 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
         run: >-
           bash .github/scripts/detect-changes.sh
-          services/order package.json package-lock.json .nvmrc tsconfig.base.json docker-compose.yml docker/postgres .env.example .github/workflows/test.order.yml .github/scripts/detect-changes.sh
+          services/order packages/api-types package.json package-lock.json .nvmrc tsconfig.base.json docker-compose.yml docker/postgres .env.example .github/workflows/test.order.yml .github/scripts/detect-changes.sh
 
   test:
     name: Order unit and e2e with coverage

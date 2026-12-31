@@ -26,6 +26,7 @@ describe('config', () => {
   it('reads the settings and defaults the port', () => {
     expect(load(VALID)).toEqual({
       port: 3011,
+      productServiceUrl: 'http://localhost:3012/',
       db: {
         host: 'localhost',
         port: 6001,
@@ -42,6 +43,12 @@ describe('config', () => {
 
   it.each(Object.keys(VALID))('refuses to start without %s', (name) => {
     expect(() => load({ ...VALID, [name]: '' })).toThrow(name);
+  });
+
+  it('reads the product service URL', () => {
+    expect(load({ ...VALID, PRODUCT_SERVICE_URL: 'http://product.test/' }).productServiceUrl).toBe(
+      'http://product.test/'
+    );
   });
 
   it('refuses an issuer that is not a URL', () => {

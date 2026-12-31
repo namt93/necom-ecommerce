@@ -5,6 +5,7 @@ dotenv.config({ quiet: true });
 
 export const config = {
   port: env.get('PORT').default(3011).asPortNumber(),
+  productServiceUrl: env.get('PRODUCT_SERVICE_URL').default('http://localhost:3012').asUrlString(),
   db: {
     host: env.get('DB_HOST').required().asString(),
     port: env.get('DB_PORT').required().asPortNumber(),
