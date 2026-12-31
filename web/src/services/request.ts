@@ -17,9 +17,13 @@ export const apiUrls = {
   products: '/api/products',
   currentUser: '/api/users/me',
   addresses: '/api/addresses',
+  cart: '/api/cart',
+  cartItems: '/api/cart/items',
 } as const;
 
 export const addressUrl = (id: string): string => `${apiUrls.addresses}/${encodeURIComponent(id)}`;
+
+export const cartItemUrl = (id: string): string => `${apiUrls.cartItems}/${encodeURIComponent(id)}`;
 
 export async function get<T>(url: string, params?: object, signal?: AbortSignal): Promise<T> {
   const response = await apiClient.get<T>(url, { params, signal });

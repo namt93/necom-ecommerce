@@ -1,6 +1,7 @@
+import { MAX_QUANTITY } from '@/constants/cart';
 import { act, renderHook } from '@/test/test-utils';
 import { COLOR_BLACK, COLOR_WHITE, SIZE_M, SIZE_S, makeProductDetail } from '@/test/product-detail';
-import { MAX_QUANTITY, useVariantSelection } from './useVariantSelection';
+import { useVariantSelection } from './useVariantSelection';
 
 const SIZE_OPTION = 1;
 const COLOR_OPTION = 2;

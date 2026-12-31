@@ -60,6 +60,7 @@ export function StickyPurchaseBar({ product, selection }: Props) {
           </Stack>
           <Box sx={{ width: { sm: 320 }, flexShrink: 0 }}>
             <PurchaseActions
+              variantId={variant?.id}
               quantity={quantity}
               onQuantityChange={setQuantity}
               inStock={variant?.inStock ?? false}

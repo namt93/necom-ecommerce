@@ -1,63 +1,108 @@
-import { Box, Button, IconButton, Stack, Typography } from '@mui/material';
-import { Add as AddIcon, Remove as RemoveIcon } from '@mui/icons-material';
+import { useState } from 'react';
+import { Alert, Box, Button, Snackbar, Stack } from '@mui/material';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
+import { QuantityStepper } from '@/components/quantity-stepper/QuantityStepper';
+import { UNAUTHORIZED } from '@/constants/auth';
 import { COPY } from '@/constants/copy';
-import { MAX_QUANTITY } from '@/modules/product-detail/hooks/useVariantSelection';
+import { ROUTE_NAMES } from '@/config/routeNames';
+import { useMutationAddCartItem } from '@/services/api/cart';
+import { useAuth } from '@/services/auth/useAuth';
+
+const TOAST_DURATION_MS = 5000;
+
+const addErrorMessage = (serverError: string | undefined): string => {
+  if (serverError === 'Out of stock') return COPY.productDetail.soldOutError;
+  if (serverError === 'Cart is full') return COPY.productDetail.cartFullError;
+  return COPY.productDetail.addError;
+};
 
 export interface Props {
+  variantId: string | undefined;
   quantity: number;
   onQuantityChange: (quantity: number) => void;
   inStock: boolean;
   compact?: boolean;
 }
 
-export function PurchaseActions({ quantity, onQuantityChange, inStock, compact = false }: Props) {
+export function PurchaseActions({
+  variantId,
+  quantity,
+  onQuantityChange,
+  inStock,
+  compact = false,
+}: Props) {
+  const { isAuthenticated, isLoading, login } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const addItem = useMutationAddCartItem();
+  const [toastOpen, setToastOpen] = useState(false);
+  const closeToast = () => setToastOpen(false);
+
+  const add = (id: string) => {
+    if (!isAuthenticated) {
+      void navigate(ROUTE_NAMES.login, { state: { returnTo: location } });
+      return;
+    }
+    closeToast();
+    addItem.mutate(
+      { variantId: id, quantity },
+      {
+        onSuccess: () => setToastOpen(true),
+        onError: (error) => {
+          if (error.response?.status === UNAUTHORIZED) {
+            void login(`${location.pathname}${location.search}`);
+            return;
+          }
+          setToastOpen(true);
+        },
+      }
+    );
+  };
+
   return (
     <Stack direction="row" spacing={1.5} alignItems="center">
-      <Stack
-        direction="row"
-        alignItems="center"
-        role="group"
-        aria-label={COPY.productDetail.quantity}
-        sx={{
-          border: 1,
-          borderColor: 'divider',
-          borderRadius: 6,
-          display: compact ? { xs: 'none', sm: 'flex' } : 'flex',
-        }}
-      >
-        <IconButton
-          aria-label={COPY.productDetail.decreaseQuantity}
-          disabled={quantity <= 1}
-          onClick={() => onQuantityChange(quantity - 1)}
-        >
-          <RemoveIcon fontSize="small" />
-        </IconButton>
-        <Typography
-          component="output"
-          aria-live="polite"
-          sx={{ minWidth: 32, textAlign: 'center' }}
-        >
-          {quantity}
-        </Typography>
-        <IconButton
-          aria-label={COPY.productDetail.increaseQuantity}
-          disabled={quantity >= MAX_QUANTITY}
-          onClick={() => onQuantityChange(quantity + 1)}
-        >
-          <AddIcon fontSize="small" />
-        </IconButton>
-      </Stack>
+      <QuantityStepper
+        quantity={quantity}
+        onChange={onQuantityChange}
+        label={COPY.productDetail.quantity}
+        sx={{ display: compact ? { xs: 'none', sm: 'flex' } : 'flex' }}
+      />
       <Box sx={{ flex: 1 }}>
         <Button
           variant="contained"
           size={compact ? 'medium' : 'large'}
           fullWidth
-          disabled
+          disabled={!inStock || !variantId || isLoading || addItem.isPending}
+          onClick={() => variantId && add(variantId)}
           sx={{ whiteSpace: 'nowrap' }}
         >
           {inStock ? COPY.productDetail.addToCart : COPY.products.outOfStock}
         </Button>
       </Box>
+      <Snackbar
+        open={toastOpen}
+        autoHideDuration={TOAST_DURATION_MS}
+        onClose={(_event, reason) => reason !== 'clickaway' && closeToast()}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        {addItem.isError ? (
+          <Alert severity="error" variant="filled" onClose={closeToast}>
+            {addErrorMessage(addItem.error.response?.data.error)}
+          </Alert>
+        ) : (
+          <Alert
+            severity="success"
+            variant="filled"
+            action={
+              <Button component={RouterLink} to={ROUTE_NAMES.cart} color="inherit" size="small">
+                {COPY.productDetail.viewCart}
+              </Button>
+            }
+          >
+            {COPY.productDetail.addedToCart}
+          </Alert>
+        )}
+      </Snackbar>
     </Stack>
   );
 }

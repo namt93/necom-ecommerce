@@ -1,7 +1,6 @@
 import { useState } from 'react';
+import { MAX_QUANTITY } from '@/constants/cart';
 import type { ProductDetail, ProductDetailVariant } from '@/types/product';
-
-export const MAX_QUANTITY = 99;
 
 type Selection = Record<number, number>;
 

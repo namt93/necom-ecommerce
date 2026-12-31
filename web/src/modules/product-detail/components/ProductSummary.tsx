@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { PriceTag } from '@/components/price-tag/PriceTag';
 import { COPY } from '@/constants/copy';
 import { OptionPicker } from './OptionPicker';
@@ -45,16 +45,14 @@ export function ProductSummary({ product, selection, actionsRef }: Props) {
           onSelect={(value) => selection.selectValue(option.id, value.id)}
         />
       ))}
-      <Stack spacing={1} ref={actionsRef}>
+      <Box ref={actionsRef}>
         <PurchaseActions
+          variantId={variant?.id}
           quantity={quantity}
           onQuantityChange={setQuantity}
           inStock={variant?.inStock ?? false}
         />
-        <Typography variant="caption" color="text.secondary">
-          {COPY.productDetail.cartComingSoon}
-        </Typography>
-      </Stack>
+      </Box>
       {product.description && (
         <Stack spacing={1}>
           <Typography variant="h6" component="h2">
