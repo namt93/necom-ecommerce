@@ -1,14 +1,20 @@
 import { AxiosError } from 'axios';
 import type { AxiosResponse } from 'axios';
 import userEvent from '@testing-library/user-event';
+import { rest } from 'msw';
 import { COPY } from '@/constants/copy';
 import { COLOR_BLACK, COLOR_WHITE, makeProductDetail } from '@/test/product-detail';
 import { installIntersectionObserver } from '@/test/intersection-observer';
-import { render, screen } from '@/test/test-utils';
+import { authState } from '@/test/auth';
+import { server } from '@/test/server';
+import { act, render, screen } from '@/test/test-utils';
 import { useQueryProduct } from '@/services/api/products';
+import { useAuth } from '@/services/auth/useAuth';
+import { apiUrls } from '@/services/request';
 import { ProductDetail } from './ProductDetail';
 
 jest.mock('@/services/api/products');
+jest.mock('@/services/auth/useAuth');
 jest.mock('@/config', () => ({
   config: { assetBase: '' },
 }));
@@ -23,6 +29,10 @@ const mockQuery = (query: Partial<ProductQuery>) => {
 };
 
 describe('ProductDetail', () => {
+  beforeEach(() => {
+    jest.mocked(useAuth).mockReturnValue(authState({ isAuthenticated: true }));
+  });
+
   it('asks for the product by slug', () => {
     mockQuery({ isPending: true });
 
@@ -187,6 +197,32 @@ describe('ProductDetail', () => {
       expect(
         screen.queryByRole('region', { name: COPY.productDetail.quickBuy })
       ).not.toBeInTheDocument();
+    });
+
+    it('still confirms an add from the sticky bar after the bar is gone, and blocks a second one', async () => {
+      let reply = () => {};
+      const replied = new Promise<void>((resolve) => {
+        reply = resolve;
+      });
+      server.use(
+        rest.post(apiUrls.cartItems, async (_req, res, ctx) => {
+          await replied;
+          return res(ctx.json({ id: 'item-1', variantId: 'variant-1', quantity: 1 }));
+        })
+      );
+      mockQuery({ isPending: false, isError: false, data: makeProductDetail() });
+      render(<ProductDetail productSlug="ao-khoac-daily-wear" />);
+      const addButtons = () =>
+        screen.getAllByRole('button', { name: COPY.productDetail.addToCart });
+
+      fake.latest().emit(false, -50, document.body);
+      await userEvent.click(addButtons()[1]);
+      fake.latest().emit(true, 100, document.body);
+
+      expect(addButtons()).toHaveLength(1);
+      expect(addButtons()[0]).toBeDisabled();
+      act(() => reply());
+      expect(await screen.findByText(COPY.productDetail.addedToCart)).toBeInTheDocument();
     });
   });
 });

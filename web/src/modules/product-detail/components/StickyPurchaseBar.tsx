@@ -5,14 +5,16 @@ import { COPY } from '@/constants/copy';
 import { OptionPicker } from './OptionPicker';
 import { PurchaseActions } from './PurchaseActions';
 import type { VariantSelection } from '@/modules/product-detail/hooks/useVariantSelection';
+import type { AddToCart } from '@/modules/product-detail/hooks/useAddToCart';
 import type { ProductDetail } from '@/types/product';
 
 export interface Props {
   product: ProductDetail;
   selection: VariantSelection;
+  addToCart: AddToCart;
 }
 
-export function StickyPurchaseBar({ product, selection }: Props) {
+export function StickyPurchaseBar({ product, selection, addToCart }: Props) {
   const { variant, quantity, setQuantity } = selection;
 
   return (
@@ -60,7 +62,8 @@ export function StickyPurchaseBar({ product, selection }: Props) {
           </Stack>
           <Box sx={{ width: { sm: 320 }, flexShrink: 0 }}>
             <PurchaseActions
-              variantId={variant?.id}
+              onAdd={() => variant && addToCart.add(variant.id, quantity)}
+              adding={addToCart.isBusy}
               quantity={quantity}
               onQuantityChange={setQuantity}
               inStock={variant?.inStock ?? false}

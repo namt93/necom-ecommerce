@@ -3,10 +3,12 @@ import { Alert, Button, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router';
 import { ROUTE_NAMES } from '@/config/routeNames';
 import { COPY } from '@/constants/copy';
+import { AddToCartToast } from '@/modules/product-detail/components/AddToCartToast';
 import { ProductDetailLayout } from '@/modules/product-detail/components/ProductDetailLayout';
 import { ProductGallery } from '@/modules/product-detail/components/ProductGallery';
 import { ProductSummary } from '@/modules/product-detail/components/ProductSummary';
 import { StickyPurchaseBar } from '@/modules/product-detail/components/StickyPurchaseBar';
+import { useAddToCart } from '@/modules/product-detail/hooks/useAddToCart';
 import { useScrolledPast } from '@/modules/product-detail/hooks/useScrolledPast';
 import { useVariantSelection } from '@/modules/product-detail/hooks/useVariantSelection';
 import { useQueryProduct } from '@/services/api/products';
@@ -37,6 +39,7 @@ interface ContentProps {
 
 function ProductDetailContent({ product }: ContentProps) {
   const selection = useVariantSelection(product);
+  const addToCart = useAddToCart();
   const actionsRef = useRef<HTMLDivElement>(null);
   const scrolledPast = useScrolledPast(actionsRef);
 
@@ -45,9 +48,19 @@ function ProductDetailContent({ product }: ContentProps) {
       <BackLink />
       <ProductDetailLayout
         gallery={<ProductGallery name={product.name} images={selection.images} />}
-        summary={<ProductSummary product={product} selection={selection} actionsRef={actionsRef} />}
+        summary={
+          <ProductSummary
+            product={product}
+            selection={selection}
+            addToCart={addToCart}
+            actionsRef={actionsRef}
+          />
+        }
       />
-      {scrolledPast && <StickyPurchaseBar product={product} selection={selection} />}
+      {scrolledPast && (
+        <StickyPurchaseBar product={product} selection={selection} addToCart={addToCart} />
+      )}
+      <AddToCartToast {...addToCart.toast} />
     </Stack>
   );
 }

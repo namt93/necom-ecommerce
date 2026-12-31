@@ -49,18 +49,21 @@ describe('useQueryCart', () => {
     expect(reads).toBe(0);
   });
 
-  it('does not retry a rejected token', async () => {
+  it.each([
+    ['does not retry a rejected token', 401, 1],
+    ['retries another failure once', 500, 2],
+  ])('%s', async (_label, status, requests) => {
     server.use(
       rest.get(apiUrls.cart, (_req, res, ctx) => {
         reads += 1;
-        return res(ctx.status(401));
+        return res(ctx.status(status));
       })
     );
 
-    const { result } = renderHook(() => useQueryCart());
+    const { result } = renderHook(() => useQueryCart({ retryDelay: 0 }));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(reads).toBe(1);
+    expect(reads).toBe(requests);
   });
 });
 
