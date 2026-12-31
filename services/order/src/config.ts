@@ -12,4 +12,8 @@ export const config = {
     user: env.get('DB_USER').required().asString(),
     password: env.get('DB_PASSWORD').required().asString(),
   },
+  auth0: {
+    issuerBaseUrl: env.get('AUTH0_ISSUER_BASE_URL').required().asUrlString(),
+    audience: env.get('AUTH0_AUDIENCE').required().asString(),
+  },
 };

@@ -58,7 +58,7 @@ AI-agnostic guidance for working in this repository.
 
 ## Authentication and authorization
 
-Built so far: the user service verifies Auth0 tokens and serves `GET /api/users/me` and `/api/addresses`, and the web app logs in with the Auth0 SPA SDK. The order and product services don't verify tokens yet, and there is no `requireAdmin` yet.
+Built so far: the user service verifies Auth0 tokens and serves `GET /api/users/me` and `/api/addresses`, and the web app logs in with the Auth0 SPA SDK. The order service has the verification files and their tests, but no route uses them yet. The product service doesn't verify tokens yet, and there is no `requireAdmin` yet.
 
 - Auth0 does authentication: it stores and hashes passwords, handles social login, password reset and email verification, and issues tokens. Our services never see, store or hash a password.
 - Each service verifies the Auth0 access token itself with `express-oauth2-jwt-bearer`: signature (through the issuer's JWKS), issuer, audience and expiry. Each service that verifies tokens installs `express-oauth2-jwt-bearer` itself, reads `AUTH0_ISSUER_BASE_URL` and `AUTH0_AUDIENCE` in its own `config.ts`, and keeps its own copy of the verification setup in `src/middleware/`:
@@ -66,7 +66,7 @@ Built so far: the user service verifies Auth0 tokens and serves `GET /api/users/
   - `require-sub.ts`: returns the verified token's `sub`, or throws an unauthorized error.
   - `auth-error-handler.ts`: turns the library's 401 and 403 errors into a generic JSON body, `{ "error": "Unauthorized" }` or `{ "error": "Forbidden" }`, keeps the `WWW-Authenticate` header, and never includes messages, tokens or claims.
   - The copies are security-sensitive and must stay identical. A fix to one is applied to all.
-  - They exist in the user service first (`services/user/src/middleware/`), and are copied into the order service and the product service (only its admin routes use them) when each needs them.
+  - They exist in the user and order services (`src/middleware/`), and are copied into the product service (only its admin routes use them) when it needs them.
   - Move them into a shared package only if the copies start to drift apart or a fourth service needs them.
 - There is no `X-User-Id` header. A service reads the user from the verified token.
 - The user id is the token's `sub`, never the email. Tables that point at a user store `user_id` as the `sub` text.
@@ -80,7 +80,7 @@ Built so far: the user service verifies Auth0 tokens and serves `GET /api/users/
   - Permission checks in the web app (`loginRequired`, route permissions) only hide UI. The server always enforces.
 - The user service handles profile, roles, saved addresses, and later `GET /users/me/flags`. It doesn't register users, log them in, hash passwords or issue JWTs.
 - Web token storage: the Auth0 SPA SDK manages tokens, with `cacheLocation="localstorage"` and `useRefreshTokens`, so a page reload keeps the user logged in. This is a conscious trade-off: script injected by an XSS bug could read the tokens. Keep refresh token rotation turned on for the `necom-web` application in the Auth0 dashboard, and keep the app free of XSS (never render untrusted HTML). The in-memory default was rejected because a reload logs the user out, and the SDK's iframe fallback fails when third-party cookies are blocked (the tenant isn't on a custom domain).
-- Local setup: put the real values in the gitignored `services/user/.env` (`AUTH0_ISSUER_BASE_URL`, `AUTH0_AUDIENCE`) and `web/.env` (`VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`). The user service doesn't start without the first two. The audience is `https://api.necom.local`.
+- Local setup: put the real values in the gitignored `services/user/.env` and `services/order/.env` (`AUTH0_ISSUER_BASE_URL`, `AUTH0_AUDIENCE`, the same in both) and `web/.env` (`VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE`). Neither service starts without those two. The audience is `https://api.necom.local`.
 
 ## Saved addresses
 
@@ -93,6 +93,17 @@ The user service stores delivery addresses in `user_addresses` and serves them a
 - Every write goes through `withUserAddressLock`, a transaction holding an advisory lock on the user id. A new write path must use it too.
 - `user_addresses` has no foreign key to `users`, because that row is only created on the first `GET /api/users/me`.
 - Names, phones and addresses are never logged. The user service's error handler logs only the error name, the database error code and the constraint name.
+
+## Order schema
+
+The baseline is `services/order/db/migrations/files/db_schema_20261230.sql` (tables) plus `files/lookup.sql` (the lookup rows). `db:migrate` loads both into an empty database in one transaction. Both are frozen once applied, so a new status needs a migration.
+
+- `lookup.statuses` (`id`, `name`, `description`, `type`) holds the order and payment statuses. `orders.status_id` and `payments.status_id` reference it. Always look a status up by `type` and `name` together: `PENDING` exists for both types, and the database doesn't stop an order from getting a payment status.
+- `orders.idempotency_key` is a UUID the web app creates when checkout starts and resends on every retry. It is unique per user, and a repeated key returns the existing order.
+- `user_id`, `product_id` and `product_variant_id` have no foreign key, because those rows live in other databases.
+- `orders` copies the delivery address, and `order_items` copies the product name, variant name, SKU, unit price and one image path. None of them change afterwards.
+- `order_items.image_path` is the first image the product page shows for the bought variant. Order the product's images by `position`, then `id`. Take the first whose `option_value_id` is null or is one of the variant's option values. If none match, take the product's first image. It is null when the product has no images.
+- `lookup` is a fixed schema name, so a test that loads the baseline renames it (`src/db.schema.e2e.test.ts`).
 
 ## Service folder layout
 
@@ -123,7 +134,7 @@ db/
 ```
 
 - Group code by resource, then by layer, inside `resources/`.
-- Product and user service tests use Jest with ts-jest and supertest (the web app uses Jest too, see the web app section). Jest globals (`describe`, `it`, `expect`, `jest`) need no import. `*.unit.test.ts` sit next to the code they test, `*.e2e.test.ts` sit in `models/` and `routes/`. `src/test/catalog.ts` holds the product e2e fixtures. In the user service, `src/test/` has a local fake Auth0 (`auth-server.ts`), so e2e tests run the real token verification, and `database.ts`, which builds each test file's throwaway schema from the baseline and migrations. Tests are excluded from the build (`tsconfig.build.json`).
+- Service tests use Jest with ts-jest and supertest (the web app uses Jest too, see the web app section). Jest globals (`describe`, `it`, `expect`, `jest`) need no import. `*.unit.test.ts` sit next to the code they test, `*.e2e.test.ts` sit in `models/` and `routes/` (the order service's database and schema tests sit in `src/`). `src/test/catalog.ts` holds the product e2e fixtures. In the user service, `src/test/` has a local fake Auth0 (`auth-server.ts`), so e2e tests run the real token verification, and `database.ts`, which builds each test file's throwaway schema from the baseline and migrations. The order service's `src/test/auth-server.ts` is a local fake Auth0 for its token verification tests. Tests are excluded from the build (`tsconfig.build.json`).
 - Add `src/clients/` only when a service first calls another service (Order will call Product). The user service already has `src/clients/auth0-userinfo.ts`, a call to Auth0 rather than to another service, and the same rule puts it there.
 
 ## Database migrations
@@ -133,8 +144,8 @@ db/
 - The baseline file is frozen once applied. Never edit it. Every later schema change is a new `<YYYYMMDDHHmmss>-<name>.ts` migration with both `up` and `down`. One-off exception: `users.email` and the rename of `users.sub` to `users.auth_id` went into the user service's baseline directly, because `user_db` had no data and was rebuilt from scratch, so they have no migration.
 - Each migration runs in its own transaction. It exports `up({ sequelize, transaction })` and `down({ sequelize, transaction })` (type `MigrationContext`), and must pass `transaction` to every query. There is no transaction around the whole batch, so a failure rolls back only the migration that failed, and the umzug tracking table stays accurate.
 - Scripts: `npm run db:migrate -w services/<name>` runs pending migrations. `npm run db:migrate:undo -w services/<name>` reverts only the last applied `.ts` migration. The baseline can't be undone. To reset a local database, use `docker compose down -v`.
-- To reset a local database and reseed it, run `docker compose down -v`, then `docker compose up -d --wait`, `npm run db:migrate -w services/product`, `npm run db:migrate -w services/user` and `npm run db:seed -w services/product`.
-- `services/product` and `services/user` are on this layout. `order` still has `src/migrate.ts` and reads `migrations/`, and moves to this layout when its baseline is added.
+- To reset a local database and reseed it, run `docker compose down -v`, then `docker compose up -d --wait`, `npm run db:migrate -w services/product`, `npm run db:migrate -w services/user`, `npm run db:migrate -w services/order` and `npm run db:seed -w services/product`.
+- All three services are on this layout.
 
 ## Code conventions
 
@@ -204,7 +215,7 @@ Only these work today. Don't invent others.
 
 - `npm install`: run at the repo root only.
 - `npm run dev -w services/<name>`, where `<name>` is `user`, `product` or `order`.
-- `npm run dev`: run the user service, the product service and the web app together in one terminal, with prefixed output. Ctrl+C stops all three. Start PostgreSQL first.
+- `npm run dev`: run the user, product and order services and the web app together in one terminal, with prefixed output. Ctrl+C stops all four. Start PostgreSQL first.
 - `docker compose up -d --wait`: start local PostgreSQL. Copy `.env.example` to `.env` first, and each service's `.env.example` to its own `.env`.
 - `docker compose down`: stop it. Add `-v` only to wipe the data, for example after changing database usernames or passwords.
 - `npm run db:migrate -w services/<name>`: run pending migrations from `services/<name>/db/migrations/`.
@@ -217,6 +228,7 @@ Only these work today. Don't invent others.
 - `npm run test:e2e -w services/product`: run its e2e tests (supertest against the real app and local PostgreSQL). Start PostgreSQL and run `db:migrate` first. Each test file builds its own throwaway schema and drops it afterwards, so the dev data is never touched.
 - `npm run test:coverage -w services/product`: run unit and e2e tests together with coverage (needs PostgreSQL, like `test:e2e`). Fails below 90% on any metric (`coverageThreshold` in `services/product/jest.config.cjs`).
 - `npm run test:unit -w services/user`, `npm run test:e2e -w services/user` and `npm run test:coverage -w services/user`: the same for the user service. e2e needs PostgreSQL, but not `db:migrate`, because each test file builds its own throwaway schema. Coverage fails below 90% on any metric.
+- `npm run test:unit -w services/order`, `npm run test:e2e -w services/order` and `npm run test:coverage -w services/order`: the same for the order service.
 - `npm run build`, `npm run type-check`, `npm run lint`: run across all workspaces. `npm run lint:fix` applies ESLint fixes.
 - `npm run build -w packages/api-types`: bundle the OpenAPI spec and regenerate `bundled.yml` and `openapi.d.ts`. Commit both.
 - `npm run lint:spec -w packages/api-types`: lint the bundled spec with spectral.
@@ -226,7 +238,7 @@ Only these work today. Don't invent others.
 Notes:
 
 - `npm run type-check` skips `web/`, which has no `type-check` script. `npm run build` type-checks `web/` through `tsc -b`.
-- Don't use the root `npm test`. The placeholder packages' default `test` scripts make it fail. Only `web/`, `services/product` and `services/user` have a test runner; use the commands above.
+- Don't use the root `npm test`. The placeholder packages' default `test` scripts make it fail. Only `web/` and the three services have a test runner; use the commands above.
 
 ## CI
 
@@ -234,12 +246,13 @@ GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`.
 
 - `check.code.yml` (👀 Check): on every pull request, whatever its base branch, and on push to `main`. Four parallel jobs, each running `npm ci` first: Type-check (`npm run type-check`), Lint (`npm run lint` with `--max-warnings 0`, matching the pre-commit hook), Format (`npm run format:check`) and Build (`npm run build`). The Lint job also runs `npm run lint:spec -w packages/api-types`, and the Build job ends with `git diff --exit-code packages/api-types`, which fails when the generated spec files are stale. The setup steps are written once as YAML anchors in the first job and reused in the others.
 - `check.dependency-review.yml` (👀 Dependency review): on every pull request. `actions/dependency-review-action` with its defaults fails when the PR adds or changes a runtime dependency (directly or in `package-lock.json`) to a version with a known vulnerability, at any severity. Vulnerabilities that are already in the lockfile don't fail it, and neither do dev-only dependencies (Jest, ESLint and other tooling); Dependabot alerts track those.
-- `check.missing-tests.yml` (👀 Missing tests): on every pull request. Runs `.github/scripts/check-missing-tests.sh`, which fails when a `.ts` or `.tsx` file the PR adds, modifies or renames under `web/src/`, `services/product/src/` or `services/user/src/` has no test. Files the PR doesn't touch are never flagged. Order is skipped until it has a test runner.
-  - A file `<name>.ts(x)` counts as tested when its folder has `<name>.test.ts(x)`, `<name>.unit.test.ts`, `<name>.e2e.test.ts` or `<name>.<word>.e2e.test.ts`, where `<word>` has no dot (`ProductCard.tsx` and `ProductCard.test.tsx`, `products.list.model.ts` and `products.list.model.filters.e2e.test.ts`). So `products.ts` doesn't count as tested by `products.list.model.filters.e2e.test.ts`. A product or user `routes/*.routes.ts` counts as tested when its folder has any `*.e2e.test.ts`.
-  - Exempt: test files, `src/test/**`, `*.d.ts`, `index.ts`, web `types/`, `constants/`, `theme/`, `config/routeNames.ts`, `routes-config/types.ts`, `main.tsx`, `App.tsx`, `routes/Root.tsx`, and product and user `app.ts`, `db.ts` and the table classes in `src/models/`. There is no label to skip the check; change the exempt list in the script instead.
+- `check.missing-tests.yml` (👀 Missing tests): on every pull request. Runs `.github/scripts/check-missing-tests.sh`, which fails when a `.ts` or `.tsx` file the PR adds, modifies or renames under `web/src/`, `services/product/src/`, `services/user/src/` or `services/order/src/` has no test. Files the PR doesn't touch are never flagged.
+  - A file `<name>.ts(x)` counts as tested when its folder has `<name>.test.ts(x)`, `<name>.unit.test.ts`, `<name>.e2e.test.ts` or `<name>.<word>.e2e.test.ts`, where `<word>` has no dot (`ProductCard.tsx` and `ProductCard.test.tsx`, `products.list.model.ts` and `products.list.model.filters.e2e.test.ts`). So `products.ts` doesn't count as tested by `products.list.model.filters.e2e.test.ts`. A service's `routes/*.routes.ts` counts as tested when its folder has any `*.e2e.test.ts`.
+  - Exempt: test files, `src/test/**`, `*.d.ts`, `index.ts`, web `types/`, `constants/`, `theme/`, `config/routeNames.ts`, `routes-config/types.ts`, `main.tsx`, `App.tsx`, `routes/Root.tsx`, and each service's `app.ts`, `db.ts` and the table classes in `src/models/`. There is no label to skip the check; change the exempt list in the script instead.
 - `test.web.yml` (🧪 Web tests): `npm run test:coverage -w web`, only when `web/**`, `packages/api-types/**`, the root `package.json`, `package-lock.json`, `.nvmrc`, the workflow itself or `detect-changes.sh` changes.
 - `test.product.yml` (🧪 Product service tests): `npm run test:coverage -w services/product` (unit and e2e) against PostgreSQL started with `docker compose up -d --wait` from the `.env.example` files, only when `services/product/**`, the root package files, `.nvmrc`, `tsconfig.base.json`, `docker-compose.yml`, `docker/postgres/**`, `.env.example`, the workflow itself or `detect-changes.sh` changes. Its path list includes `packages/api-types`. Add any other `packages/<name>` when the product service starts importing it.
 - `test.user.yml` (🧪 User service tests): `npm run test:coverage -w services/user` (unit and e2e), set up like `test.product.yml`, with `services/user/**` in its path list. Its job is named User unit and e2e with coverage, so it can't be mistaken for the product's required check.
+- `test.order.yml` (🧪 Order service tests): the same for `services/order`. Its job is named Order unit and e2e with coverage.
 - The test workflows print only the coverage summary (`--coverageReporters=text-summary`) and add Jest's `github-actions` reporter, so each failing test becomes an annotation on the run, shown inline in the PR's "Files changed" tab when its line is part of the diff.
 - Keep it free: `ubuntu-latest` runners only (never larger or macOS runners), `timeout-minutes` on every job, `concurrency` with `cancel-in-progress`, `permissions: contents: read`, no paid services or API keys.
 - How the test workflows skip: they start on every pull request and every push to `main`, with no `paths:` filter. A first job, Detect changes, runs `.github/scripts/detect-changes.sh` with the workflow's path list. It compares the PR's merge commit with its base (`HEAD^1`), or a push with the commit before it, and outputs `relevant`. The test job has `needs: changes` and runs only when `relevant` is `true`; otherwise it shows as Skipped. Manual runs (`workflow_dispatch`) always test. The path list lives only in that step's arguments.
@@ -247,7 +260,7 @@ GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`.
 
 ## Current status
 
-- Built so far: the scaffold, `GET /health` on each service, local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search) and `POST /products/search` (the same, plus price range, on sale and size or colour options, all sent in the JSON body), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, auth_id, role, email, display name, avatar URL) and the `user_addresses` table; `order_db` has no tables. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with Auth0 login and logout, and after login it calls `GET /api/users/me`. The user service verifies Auth0 tokens (`src/middleware/`) and serves `GET /api/users/me`, which on first call reads the email from Auth0's `/userinfo` and creates the user with role `customer`, or answers `502` and creates nothing. It also serves `/api/addresses` (see "Saved addresses"), which the web app's address book at `/account/addresses` uses. The spec has `/addresses`, `/addresses/{id}` and `/users/me`, whose `CurrentUser` has `email`, and its `502` response. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
+- Built so far: the scaffold, a health check on each service (`GET /api/health` on order, `GET /health` on user), local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search) and `POST /products/search` (the same, plus price range, on sale and size or colour options, all sent in the JSON body), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, auth_id, role, email, display name, avatar URL) and the `user_addresses` table; `order_db` has the cart, order and payment tables (see "Order schema"), but no API uses them yet. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with Auth0 login and logout, and after login it calls `GET /api/users/me`. The user service verifies Auth0 tokens (`src/middleware/`) and serves `GET /api/users/me`, which on first call reads the email from Auth0's `/userinfo` and creates the user with role `customer`, or answers `502` and creates nothing. It also serves `/api/addresses` (see "Saved addresses"), which the web app's address book at `/account/addresses` uses. The spec has `/addresses`, `/addresses/{id}` and `/users/me`, whose `CurrentUser` has `email`, and its `502` response. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
 - Product filter rules:
   - Only in-stock variants count for the price filter, `onSale` and the card price. With `options`, only in-stock variants that match them count.
   - A product with nothing in stock counts all its variants, so it stays listed at its price. Selecting any `options` hides it.
@@ -256,12 +269,12 @@ GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`.
   - The filters live only in the body of `POST /products/search`. `GET /products` rejects them.
 - Planned next, in order:
   1. Product service and the product pages (in progress: detail endpoint, categories endpoint, category filter, and a way to list the option values and price bounds, because `POST /products/search` takes option value ids and they differ between databases)
-  2. Auth0 login: copy the token verification into the order and product services when they need it
+  2. Auth0 login: copy the token verification into the product service when it needs it
   3. User service: profile and roles (saved addresses are done)
   4. Order service: cart, then checkout, then Stripe
   5. NGINX gateway
 - Later: feature flags, and Terraform under `infra/terraform/`.
-- Only `web/`, `services/product` and `services/user` have a test runner (order doesn't). Don't reference a runner elsewhere as if it exists. CI is described in "CI".
+- Only `web/` and the three services have a test runner. Don't reference a runner elsewhere as if it exists. CI is described in "CI".
 
 ## Working style
 

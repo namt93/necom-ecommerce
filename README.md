@@ -22,7 +22,7 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
        │         │           │    access tokens itself (User so far)
        └─────────┼───────────┘
                  ▼
-     PostgreSQL (one DB per service)                (order: no tables yet)
+     PostgreSQL (one DB per service)
 ```
 
 ### Services
@@ -31,7 +31,7 @@ Necom is a side-project e-commerce app built as a small microservice monorepo: t
 | ----------- | ----------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------- |
 | **User**    | Profile, roles, saved addresses, feature flags (planned). Login is handled by Auth0 | 3013 | ✅ `GET /api/users/me` and saved addresses (`/api/addresses`) |
 | **Product** | Products, categories, prices, stock                                                 | 3012 | ✅ Skeleton (`/health` only)                                  |
-| **Order**   | Cart, checkout, order status, Stripe payments + webhooks                            | 3011 | ✅ Skeleton (`/health` only)                                  |
+| **Order**   | Cart, checkout, order status, Stripe payments + webhooks                            | 3011 | ✅ Skeleton (`/api/health` only), plus its database schema    |
 | **Web**     | Storefront UI                                                                       | 5173 | ✅ Product list (anonymous)                                   |
 | **Gateway** | Single entry point: routes `/api/users`, `/api/products`, `/api/orders`             | 8080 | 📝 Planned                                                    |
 
@@ -112,7 +112,7 @@ ecommerce/
 │   ├── product/              # Express service, port 3012
 │   └── order/                # Express service, port 3011
 │                             #   each has .env.example, src/config.ts, src/db.ts and a migration runner
-#   (product and user: db/migrate.ts and db/migrations/, plus the product's db/seed.ts seed; order: src/migrate.ts)
+#   (each: db/migrate.ts and db/migrations/; the product service also has a db/seed.ts seed)
 ├── web/                      # React + Vite storefront
 ├── .env.example              # Docker Compose settings (copy to .env)
 ├── docker-compose.yml        # PostgreSQL for local development
@@ -161,12 +161,13 @@ Each service reads its settings from its own `.env`:
 cp services/user/.env.example services/user/.env       # repeat for product and order
 ```
 
-Set `DB_PASSWORD` to the matching password from the root `.env` (`USER_DB_PASSWORD` for the user service, and so on). A service refuses to start if a required variable is missing, or if it can't connect to its database.
+Set `DB_PASSWORD` to the matching password from the root `.env` (`USER_DB_PASSWORD` for the user service, and so on). A service refuses to start if a required variable is missing, or if it can't connect to its database. The user and order services also need `AUTH0_ISSUER_BASE_URL` and `AUTH0_AUDIENCE`, with the same values in both.
 
 ### Run a service
 
 ```bash
 npm run dev -w services/user      # also: services/product, services/order
+npm run dev                       # or all three services and the web app together
 curl localhost:3013/health        # {"status":"ok","service":"user"}
 ```
 
@@ -181,7 +182,7 @@ npm run db:migrate:undo -w services/product    # revert the last one
 
 Migrations live in `services/<name>/db/migrations/`: a frozen SQL baseline in `files/`, plus one TypeScript migration per later change. `db:migrate` loads the baseline into an empty database and skips it otherwise, then applies pending migrations, each in its own transaction. `db:migrate:undo` reverts only the last TypeScript migration, never the baseline. To reset a local database use `docker compose down -v`.
 
-The product and user services are on this layout; the order service still uses `src/migrate.ts`. The product baseline has `categories`, `products`, `product_variants` (SKU, `price`, `sale_price` and `stock` live here, in whole VND), `product_images` (relative `path`), and the option tables `option_types`, `option_values` (shared lookup data with integer ids) and `variant_option_values` for size, colour and similar choices. The user baseline has `users` (`auth_id`, `role` `customer` or `admin`, email, display name, avatar URL), and a later migration adds `user_addresses`.
+All three services are on this layout. The product baseline has `categories`, `products`, `product_variants` (SKU, `price`, `sale_price` and `stock` live here, in whole VND), `product_images` (relative `path`), and the option tables `option_types`, `option_values` (shared lookup data with integer ids) and `variant_option_values` for size, colour and similar choices. The user baseline has `users` (`auth_id`, `role` `customer` or `admin`, email, display name, avatar URL), and a later migration adds `user_addresses`. The order baseline has `carts`, `cart_items`, `orders`, `order_items` (copies of the product name, image path and price), `payments`, `processed_stripe_events`, `order_status_history`, and `lookup.statuses`, which holds the order and payment statuses.
 
 ### Seed development data
 
@@ -240,10 +241,13 @@ npm run test:coverage -w services/product   # unit + e2e with coverage, fails be
 npm run test:unit -w services/user          # user unit tests, no database needed
 npm run test:e2e -w services/user           # user e2e tests: start PostgreSQL first
 npm run test:coverage -w services/user      # unit + e2e with coverage, fails below 90%
+npm run test:unit -w services/order         # order unit tests, no database needed
+npm run test:e2e -w services/order          # order e2e tests: start PostgreSQL first
+npm run test:coverage -w services/order     # unit + e2e with coverage, fails below 90%
 ```
 
-Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts. The product and user services also have `test:unit`, `test:e2e` and `test:coverage`, and the product service has `db:seed`.
+Each service also has `dev`, `build`, `start` (runs `dist/index.js`), `type-check`, `lint`, `db:migrate` and `db:migrate:undo` scripts. All three also have `test:unit`, `test:e2e` and `test:coverage`, and the product service has `db:seed`.
 
-Only `web/`, `services/product` and `services/user` have tests. Don't use the root `npm test`: it fails because the placeholder packages still have npm's default `test` script.
+Only `web/` and the three services have tests. Don't use the root `npm test`: it fails because the placeholder packages still have npm's default `test` script.
 
 A pre-commit hook (husky + lint-staged) lints the staged `.ts` and `.tsx` files with `--max-warnings 0` and runs Prettier on every staged file. `npm install` installs it.

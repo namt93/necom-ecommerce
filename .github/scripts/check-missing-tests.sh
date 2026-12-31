@@ -6,7 +6,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 is_in_scope() {
   case "$1" in
-    web/src/*.ts | web/src/*.tsx | services/product/src/*.ts | services/user/src/*.ts) return 0 ;;
+    web/src/*.ts | web/src/*.tsx | services/product/src/*.ts | services/user/src/*.ts | services/order/src/*.ts) return 0 ;;
   esac
   return 1
 }
@@ -20,6 +20,7 @@ is_exempt() {
     services/product/src/app.ts | services/product/src/db.ts) return 0 ;;
     services/product/src/models/*) return 0 ;;
     services/user/src/app.ts | services/user/src/db.ts | services/user/src/models/*) return 0 ;;
+    services/order/src/app.ts | services/order/src/db.ts | services/order/src/models/*) return 0 ;;
   esac
   return 1
 }
@@ -41,7 +42,7 @@ has_test() {
   done
 
   case "$file" in
-    services/product/src/*/routes/*.routes.ts | services/user/src/*/routes/*.routes.ts)
+    services/product/src/*/routes/*.routes.ts | services/user/src/*/routes/*.routes.ts | services/order/src/*/routes/*.routes.ts)
       for candidate in "$dir"/*.e2e.test.ts; do
         [ -e "$candidate" ] && return 0
       done
