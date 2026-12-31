@@ -1,0 +1,16 @@
+type: object
+required: [id, variantId, quantity, variant]
+properties:
+  id:
+    $ref: ./CartItemId.yml
+  variantId:
+    type: string
+    format: uuid
+  quantity:
+    $ref: ./CartQuantity.yml
+  variant:
+    type: object
+    nullable: true
+    description: Current product details, or null when the variant is no longer sold.
+    allOf:
+      - $ref: ../../products/models/VariantSummary.yml

@@ -40,7 +40,7 @@ AI-agnostic guidance for working in this repository.
 - Orders store a snapshot of the product name and price at purchase time.
 - Product images: the database stores only a relative `path` (for example `images/fake-data/products/ao-thun-nam/01.jpg`), never a full URL. The web app builds the URL as `VITE_ASSET_BASE` + `/` + path. Locally the files live in `web/public/images/fake-data/products/<category-slug>/NN.jpg` (JPEG, 900x1200, 3:4, under about 200 KB, credits in `web/IMAGE_CREDITS.md`) and the base is empty. For S3 later, upload the same keys (`aws s3 sync web/public/images s3://<bucket>/images`) and set `VITE_ASSET_BASE` to the bucket or CloudFront URL. The seed gives each product up to 3 images from its category's folder, rotating through them. A category with no files (`imageCount: 0` in `db/fake-data/data/catalog.ts`) gets no image rows, so its cards show the placeholder.
 - API gateway (planned): NGINX on port 8080. It handles routing, TLS, security headers and rate limiting. It doesn't do authentication.
-- Until the gateway exists, the web app reaches services through Vite's dev proxy (`server.proxy` in `web/vite.config.ts`). `/api/products` is proxied to port 3012, and `/api/users` and `/api/addresses` to port 3013, each with the path unchanged, because the services serve their API under `/api` (for example `/api/products`, `/api/users/me`, `/api/addresses`). The user service's health check is `GET /health`, not under `/api`. Add one entry per path prefix as the web app starts calling it.
+- Until the gateway exists, the web app reaches services through Vite's dev proxy (`server.proxy` in `web/vite.config.ts`). `/api/products` is proxied to port 3012, `/api/cart` to port 3011, and `/api/users` and `/api/addresses` to port 3013, each with the path unchanged, because the services serve their API under `/api` (for example `/api/products`, `/api/users/me`, `/api/addresses`). The user service's health check is `GET /health`, not under `/api`. Add one entry per path prefix as the web app starts calling it.
 - `packages/shared` is for plumbing only: logger, errors, and the types services send each other. Never put business logic, database models or token verification in it. Token verification lives in each service (see "Authentication and authorization").
 - `packages/flags` is for feature flags:
   - Declare every flag in the definitions file, with a safe default of `false`.
@@ -58,7 +58,7 @@ AI-agnostic guidance for working in this repository.
 
 ## Authentication and authorization
 
-Built so far: the user service verifies Auth0 tokens and serves `GET /api/users/me` and `/api/addresses`, and the web app logs in with the Auth0 SPA SDK. The order service has the verification files and their tests, but no route uses them yet. The product service doesn't verify tokens yet, and there is no `requireAdmin` yet.
+Built so far: the user service verifies Auth0 tokens and serves `GET /api/users/me` and `/api/addresses`, and the web app logs in with the Auth0 SPA SDK. The order service uses its copy on every `/api/cart` route. The product service doesn't verify tokens yet, and there is no `requireAdmin` yet.
 
 - Auth0 does authentication: it stores and hashes passwords, handles social login, password reset and email verification, and issues tokens. Our services never see, store or hash a password.
 - Each service verifies the Auth0 access token itself with `express-oauth2-jwt-bearer`: signature (through the issuer's JWKS), issuer, audience and expiry. Each service that verifies tokens installs `express-oauth2-jwt-bearer` itself, reads `AUTH0_ISSUER_BASE_URL` and `AUTH0_AUDIENCE` in its own `config.ts`, and keeps its own copy of the verification setup in `src/middleware/`:
@@ -93,6 +93,19 @@ The user service stores delivery addresses in `user_addresses` and serves them a
 - Every write goes through `withUserAddressLock`, a transaction holding an advisory lock on the user id. A new write path must use it too.
 - `user_addresses` has no foreign key to `users`, because that row is only created on the first `GET /api/users/me`.
 - Names, phones and addresses are never logged. The user service's error handler logs only the error name, the database error code and the constraint name.
+
+## Cart
+
+The order service serves the cart at `/api/cart`, and the web app shows it at `/cart`.
+
+- Every route needs a token. A cart and its lines are filtered by the token's `sub`, and another user's line is a 404.
+- `GET /api/cart` returns the lines oldest first with current product details, and a `subtotal` of the in-stock lines. A line whose variant is no longer sold has `variant: null`.
+- `POST /api/cart/items` adds to the variant's line, capped at 99. A cart has at most 50 lines. An unknown variant is a 404, a sold-out one or a full cart a 409. The write locks the user's `carts` row, which is created on the first add.
+- `PATCH` and `DELETE /api/cart/items/:id` change only the line and don't call the product service. They lock the user's `carts` row too, so every cart write is serialized per user. A new write path must take the same lock.
+- Product details come from the product service's `POST /api/products/variants/lookup` (up to 50 ids, public) through `src/clients/product-variants.ts`, at `PRODUCT_SERVICE_URL` (default `http://localhost:3012`). If it fails, `GET` and `POST` answer `502` with `{ "error": "Bad gateway" }`.
+- The order service's error handler logs only the error name, the database error code and the constraint name.
+- Adding to the cart needs login. A signed-out shopper is sent to login and returns to the product.
+- Checkout isn't built, so the cart page's order button is disabled.
 
 ## Order schema
 
@@ -135,7 +148,7 @@ db/
 
 - Group code by resource, then by layer, inside `resources/`.
 - Service tests use Jest with ts-jest and supertest (the web app uses Jest too, see the web app section). Jest globals (`describe`, `it`, `expect`, `jest`) need no import. `*.unit.test.ts` sit next to the code they test, `*.e2e.test.ts` sit in `models/` and `routes/` (the order service's database and schema tests sit in `src/`). `src/test/catalog.ts` holds the product e2e fixtures. In the user service, `src/test/` has a local fake Auth0 (`auth-server.ts`), so e2e tests run the real token verification, and `database.ts`, which builds each test file's throwaway schema from the baseline and migrations. The order service's `src/test/auth-server.ts` is a local fake Auth0 for its token verification tests. Tests are excluded from the build (`tsconfig.build.json`).
-- Add `src/clients/` only when a service first calls another service (Order will call Product). The user service already has `src/clients/auth0-userinfo.ts`, a call to Auth0 rather than to another service, and the same rule puts it there.
+- Add `src/clients/` only when a service first calls another service. The order service has `src/clients/product-variants.ts`, which calls the product service. The user service already has `src/clients/auth0-userinfo.ts`, a call to Auth0 rather than to another service, and the same rule puts it there.
 
 ## Database migrations
 
@@ -200,7 +213,7 @@ db/
   - Login: built on four seams, so callers only ever use the first one:
     1. `useAuth()` in `services/auth/useAuth.ts` wraps the Auth0 SPA SDK and returns `{ isAuthenticated, isLoading, user, login, logout }`. `user.id` is the token's `sub`.
     2. `renderRoute` wraps a route in `PrivateRoute` when `loginRequired` is true. `PrivateRoute` shows a progress bar while auth loads, and redirects an anonymous visitor to `ROUTE_NAMES.login` with `state.returnTo`. The address book (`/account/addresses`) uses it.
-    3. `ROUTE_NAMES.login` is `/login`. The login page (`routes/login/`) starts the Auth0 redirect and returns to `state.returnTo` afterwards. The header's account icon links to it and turns into a logout button when signed in. The cart icon links to `ROUTE_NAMES.cart` (`/cart`) and lands on the not-found page until that page exists.
+    3. `ROUTE_NAMES.login` is `/login`. The login page (`routes/login/`) starts the Auth0 redirect and returns to `state.returnTo` afterwards. The header's account icon links to it and turns into a logout button when signed in. The cart icon links to `ROUTE_NAMES.cart` (`/cart`) and needs login.
     4. `services/request.ts` has a request interceptor that attaches the access token as a bearer header to every request when there is one, and sends the request without it otherwise. The first caller of a protected endpoint should only enable its query when `isAuthenticated`, and handle a 401 by sending the user to login. That caller exists: `useQueryCurrentUser` in `services/api/users` fetches `GET /api/users/me` (no retry on 401), and `useSyncCurrentUser`, mounted in `routes/Root.tsx`, sends the user to login once on a 401, guarded by a sessionStorage flag that a successful response clears, so a bad token can't loop. A 502 never redirects.
     - `AuthProvider` sits inside `BrowserRouter` so its redirect callback can navigate. Token storage: see "Authentication and authorization".
   - Saved addresses:
@@ -260,7 +273,7 @@ GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`.
 
 ## Current status
 
-- Built so far: the scaffold, a health check on each service (`GET /api/health` on order, `GET /health` on user), local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search) and `POST /products/search` (the same, plus price range, on sale and size or colour options, all sent in the JSON body), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, auth_id, role, email, display name, avatar URL) and the `user_addresses` table; `order_db` has the cart, order and payment tables (see "Order schema"), but no API uses them yet. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with Auth0 login and logout, and after login it calls `GET /api/users/me`. The user service verifies Auth0 tokens (`src/middleware/`) and serves `GET /api/users/me`, which on first call reads the email from Auth0's `/userinfo` and creates the user with role `customer`, or answers `502` and creates nothing. It also serves `/api/addresses` (see "Saved addresses"), which the web app's address book at `/account/addresses` uses. The spec has `/addresses`, `/addresses/{id}` and `/users/me`, whose `CurrentUser` has `email`, and its `502` response. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
+- Built so far: the scaffold, a health check on each service (`GET /api/health` on order, `GET /health` on user), local PostgreSQL with Docker Compose, per-service config, database connection and migration scripts, `GET /products` on the product service (paginated, filterable by category and name search) and `POST /products/search` (the same, plus price range, on sale and size or colour options, all sent in the JSON body), and the product service's baseline schema (categories, products, product variants with SKU, price, sale price and stock, product images, and option tables for size and colour). Prices are whole VND and stock lives on variants. `user_db` has the `users` table (id, auth_id, role, email, display name, avatar URL) and the `user_addresses` table; `order_db` has the cart, order and payment tables (see "Order schema"). The order service serves the cart (see "Cart"). No API uses the order and payment tables yet. The web app has the anonymous product list at `/` (search, sort, pagination, state in the URL) with Auth0 login and logout, and after login it calls `GET /api/users/me`. The user service verifies Auth0 tokens (`src/middleware/`) and serves `GET /api/users/me`, which on first call reads the email from Auth0's `/userinfo` and creates the user with role `customer`, or answers `502` and creates nothing. It also serves `/api/addresses` (see "Saved addresses"), which the web app's address book at `/account/addresses` uses. The spec has `/addresses`, `/addresses/{id}` and `/users/me`, whose `CurrentUser` has `email`, and its `502` response. `npm run db:seed -w services/product` fills the product database with a deterministic development catalog (3 categories, 125 products).
 - Product filter rules:
   - Only in-stock variants count for the price filter, `onSale` and the card price. With `options`, only in-stock variants that match them count.
   - A product with nothing in stock counts all its variants, so it stays listed at its price. Selecting any `options` hides it.
@@ -271,7 +284,7 @@ GitHub Actions in `.github/workflows/`, scripts they call in `.github/scripts/`.
   1. Product service and the product pages (in progress: detail endpoint, categories endpoint, category filter, and a way to list the option values and price bounds, because `POST /products/search` takes option value ids and they differ between databases)
   2. Auth0 login: copy the token verification into the product service when it needs it
   3. User service: profile and roles (saved addresses are done)
-  4. Order service: cart, then checkout, then Stripe
+  4. Order service: checkout, then Stripe (the cart is done)
   5. NGINX gateway
 - Later: feature flags, and Terraform under `infra/terraform/`.
 - Only `web/` and the three services have a test runner. Don't reference a runner elsewhere as if it exists. CI is described in "CI".

@@ -1,19 +1,21 @@
 import type { RefObject } from 'react';
-import { Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { PriceTag } from '@/components/price-tag/PriceTag';
 import { COPY } from '@/constants/copy';
 import { OptionPicker } from './OptionPicker';
 import { PurchaseActions } from './PurchaseActions';
 import type { VariantSelection } from '@/modules/product-detail/hooks/useVariantSelection';
+import type { AddToCart } from '@/modules/product-detail/hooks/useAddToCart';
 import type { ProductDetail } from '@/types/product';
 
 export interface Props {
   product: ProductDetail;
   selection: VariantSelection;
+  addToCart: AddToCart;
   actionsRef: RefObject<HTMLDivElement>;
 }
 
-export function ProductSummary({ product, selection, actionsRef }: Props) {
+export function ProductSummary({ product, selection, addToCart, actionsRef }: Props) {
   const { variant, quantity, setQuantity } = selection;
 
   return (
@@ -45,16 +47,15 @@ export function ProductSummary({ product, selection, actionsRef }: Props) {
           onSelect={(value) => selection.selectValue(option.id, value.id)}
         />
       ))}
-      <Stack spacing={1} ref={actionsRef}>
+      <Box ref={actionsRef}>
         <PurchaseActions
+          onAdd={() => variant && addToCart.add(variant.id, quantity)}
+          adding={addToCart.isBusy}
           quantity={quantity}
           onQuantityChange={setQuantity}
           inStock={variant?.inStock ?? false}
         />
-        <Typography variant="caption" color="text.secondary">
-          {COPY.productDetail.cartComingSoon}
-        </Typography>
-      </Stack>
+      </Box>
       {product.description && (
         <Stack spacing={1}>
           <Typography variant="h6" component="h2">

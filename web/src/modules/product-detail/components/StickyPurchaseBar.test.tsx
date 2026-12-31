@@ -11,9 +11,16 @@ jest.mock('@/config', () => ({
   config: { assetBase: '' },
 }));
 
+const add = jest.fn();
+const addToCart = {
+  add,
+  isBusy: false,
+  toast: { open: false, errorMessage: null, onClose: jest.fn() },
+};
+
 function Bar({ product }: { product: ProductDetail }) {
   const selection = useVariantSelection(product);
-  return <StickyPurchaseBar product={product} selection={selection} />;
+  return <StickyPurchaseBar product={product} selection={selection} addToCart={addToCart} />;
 }
 
 describe('StickyPurchaseBar', () => {
@@ -27,6 +34,16 @@ describe('StickyPurchaseBar', () => {
       '/images/a.jpg'
     );
     expect(getByPrice(499000)).toBeInTheDocument();
+  });
+
+  it('adds the selected variant', async () => {
+    const product = makeProductDetail();
+    render(<Bar product={product} />);
+
+    await userEvent.click(screen.getByRole('button', { name: COPY.productDetail.addToCart }));
+
+    const selected = product.variants.find((variant) => variant.sku === 'SKU-M-BLK');
+    expect(add).toHaveBeenCalledWith(selected?.id, 1);
   });
 
   it('lets the shopper change the option and the quantity', async () => {

@@ -1,0 +1,25 @@
+operationId: products_variants_search
+tags: [Products]
+summary: Look up variants by id
+description: Returns the current details of the given variants. Unknown ids and variants of inactive products are left out, and the order is not guaranteed.
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        $ref: ./models/VariantLookupRequest.yml
+responses:
+  '200':
+    description: The variants that were found.
+    content:
+      application/json:
+        schema:
+          $ref: ./models/VariantLookupResponse.yml
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '413':
+    $ref: ../../shared/responses/PayloadTooLarge.yml
+  '415':
+    $ref: ../../shared/responses/UnsupportedMediaType.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml

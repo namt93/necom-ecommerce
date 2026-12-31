@@ -8,9 +8,23 @@ import { useVariantSelection } from '@/modules/product-detail/hooks/useVariantSe
 import type { ProductDetail } from '@/types/product';
 import { ProductSummary } from './ProductSummary';
 
+const add = jest.fn();
+const addToCart = {
+  add,
+  isBusy: false,
+  toast: { open: false, errorMessage: null, onClose: jest.fn() },
+};
+
 function Summary({ product }: { product: ProductDetail }) {
   const selection = useVariantSelection(product);
-  return <ProductSummary product={product} selection={selection} actionsRef={createRef()} />;
+  return (
+    <ProductSummary
+      product={product}
+      selection={selection}
+      addToCart={addToCart}
+      actionsRef={createRef()}
+    />
+  );
 }
 
 describe('ProductSummary', () => {
@@ -42,6 +56,19 @@ describe('ProductSummary', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Trắng' }));
 
     expect(screen.getByRole('button', { name: COPY.products.outOfStock })).toBeDisabled();
+  });
+
+  it('adds the selected variant and quantity', async () => {
+    const product = makeProductDetail();
+    render(<Summary product={product} />);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: COPY.productDetail.increaseQuantity })
+    );
+    await userEvent.click(screen.getByRole('button', { name: COPY.productDetail.addToCart }));
+
+    const selected = product.variants.find((variant) => variant.sku === 'SKU-M-BLK');
+    expect(add).toHaveBeenCalledWith(selected?.id, 2);
   });
 
   it('shows a picker for each option', () => {

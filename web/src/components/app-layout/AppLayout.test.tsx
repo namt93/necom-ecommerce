@@ -1,8 +1,10 @@
 import { Route, Routes } from 'react-router';
 import { render, screen, within } from '@/test/test-utils';
 import { COPY } from '@/constants/copy';
+import { useQueryCart } from '@/services/api/cart';
 import { useAuth } from '@/services/auth/useAuth';
 import { authState } from '@/test/auth';
+import { makeCartItem } from '@/test/cart';
 import userEvent from '@testing-library/user-event';
 import { AppLayout } from './AppLayout';
 
@@ -15,11 +17,23 @@ const renderLayout = () =>
     </Routes>
   );
 
+jest.mock('@/services/api/cart');
 jest.mock('@/services/auth/useAuth');
+
+type CartQuery = ReturnType<typeof useQueryCart>;
+
+const mockCart = (lines: number) =>
+  jest.mocked(useQueryCart).mockReturnValue({
+    data: {
+      items: Array.from({ length: lines }, (_, line) => makeCartItem({ id: `item-${line}` })),
+      subtotal: 0,
+    },
+  } as Partial<CartQuery> as CartQuery);
 
 beforeEach(() => {
   jest.resetAllMocks();
   jest.mocked(useAuth).mockReturnValue(authState());
+  jest.mocked(useQueryCart).mockReturnValue({ data: undefined } as CartQuery);
 });
 
 describe('AppLayout', () => {
@@ -72,5 +86,21 @@ describe('AppLayout', () => {
 
     expect(screen.queryByRole('link', { name: COPY.header.addresses })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: COPY.header.logout })).not.toBeInTheDocument();
+  });
+
+  it('shows how many items are in the cart', () => {
+    mockCart(3);
+    renderLayout();
+
+    const link = screen.getByRole('link', { name: COPY.header.cartWithCount(3) });
+    expect(within(link).getByText('3')).toBeVisible();
+  });
+
+  it('shows no count for an empty cart', () => {
+    mockCart(0);
+    renderLayout();
+
+    const link = screen.getByRole('link', { name: COPY.header.cart });
+    expect(link).toHaveTextContent(/^$/);
   });
 });

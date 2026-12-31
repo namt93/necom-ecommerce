@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { MAX_QUANTITY } from '@/constants/cart';
+import { QUANTITY_PARAM, VARIANT_PARAM } from '@/constants/productParams';
 import type { ProductDetail, ProductDetailVariant } from '@/types/product';
-
-export const MAX_QUANTITY = 99;
 
 type Selection = Record<number, number>;
 
@@ -49,12 +50,21 @@ const preferred = (
   )[0];
 };
 
+const clampQuantity = (value: number): number =>
+  Math.min(MAX_QUANTITY, Math.max(1, Math.trunc(value) || 1));
+
 export function useVariantSelection({ options, variants, images: allImages }: ProductDetail) {
+  const [searchParams] = useSearchParams();
   const [selection, setSelection] = useState<Selection>(() => {
-    const first = preferred(options, variants);
+    const requested = variants.find(
+      (candidate) => candidate.id === searchParams.get(VARIANT_PARAM)
+    );
+    const first = requested ?? preferred(options, variants);
     return first ? toSelection(options, first) : {};
   });
-  const [quantity, setQuantityState] = useState(1);
+  const [quantity, setQuantityState] = useState(() =>
+    clampQuantity(Number(searchParams.get(QUANTITY_PARAM)))
+  );
 
   const variant = preferred(
     options,
@@ -92,7 +102,7 @@ export function useVariantSelection({ options, variants, images: allImages }: Pr
   };
 
   const setQuantity = (value: number) => {
-    setQuantityState(Math.min(MAX_QUANTITY, Math.max(1, value)));
+    setQuantityState(clampQuantity(value));
   };
 
   return { selection, variant, images, quantity, selectValue, isValueAvailable, setQuantity };

@@ -1,0 +1,9 @@
+type: object
+additionalProperties: false
+required: [variantId, quantity]
+properties:
+  variantId:
+    type: string
+    format: uuid
+  quantity:
+    $ref: ./CartQuantity.yml

@@ -15,6 +15,10 @@ jest.mock('./resources/products/controllers/products.search.controller.js', () =
   searchProductsHandler: jest.fn(),
 }));
 
+jest.mock('./resources/products/controllers/products.lookup-variants.controller.js', () => ({
+  lookupVariantsHandler: jest.fn(),
+}));
+
 const EXCLUDED_OPERATIONS = ['GET /api/health'];
 const UNKNOWN_MOUNT = '/<unknown mount>';
 
