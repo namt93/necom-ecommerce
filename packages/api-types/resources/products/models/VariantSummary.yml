@@ -1,0 +1,28 @@
+type: object
+required: [id, productSlug, productName, name, sku, price, salePrice, inStock, imagePath]
+properties:
+  id:
+    type: string
+    format: uuid
+  productSlug:
+    type: string
+  productName:
+    type: string
+  name:
+    type: string
+    description: The variant's name, for example its colour and size.
+  sku:
+    type: string
+  price:
+    type: integer
+    description: Price in whole VND.
+  salePrice:
+    type: integer
+    nullable: true
+    description: Sale price in whole VND, or null when it is not on sale.
+  inStock:
+    type: boolean
+  imagePath:
+    type: string
+    nullable: true
+    description: Relative path of the first image the product page shows for this variant.

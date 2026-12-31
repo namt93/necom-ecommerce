@@ -12,6 +12,8 @@ tags:
     description: The signed-in user's profile.
   - name: Addresses
     description: The signed-in user's saved delivery addresses.
+  - name: Cart
+    description: The signed-in user's shopping cart.
 paths:
   /products:
     get:
@@ -85,6 +87,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /products/variants/lookup:
+    post:
+      operationId: products_variants_lookup
+      tags:
+        - Products
+      summary: Look up variants by id
+      description: Returns the current details of the given variants. Unknown ids and variants of inactive products are left out, and the order is not guaranteed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariantLookupRequest'
+      responses:
+        '200':
+          description: The variants that were found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariantLookupResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '413':
@@ -301,6 +331,131 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
+  /cart:
+    get:
+      operationId: cart_get
+      tags:
+        - Cart
+      summary: Get the cart
+      description: Lines are listed oldest first, with current product details.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The cart, empty when nothing was added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+  /cart/items:
+    post:
+      operationId: cart_items_create
+      tags:
+        - Cart
+      summary: Add a variant to the cart
+      description: Adds to the variant's line if it has one, capped at 99. A cart has at most 50 lines. A sold-out variant or a full cart is a 409.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartItemCreateRequest'
+      responses:
+        '200':
+          description: The variant's line after adding.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartLine'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+  /cart/items/{id}:
+    patch:
+      operationId: cart_items_update
+      tags:
+        - Cart
+      summary: Set a line's quantity
+      description: Another user's line is a 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CartItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartItemUpdateRequest'
+      responses:
+        '200':
+          description: The updated line.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartLine'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: cart_items_delete
+      tags:
+        - Cart
+      summary: Remove a line
+      description: Another user's line is a 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CartItemId'
+      responses:
+        '204':
+          description: The line was removed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
 components:
   securitySchemes:
     bearerAuth:
@@ -471,6 +626,66 @@ components:
           $ref: '#/components/schemas/ProductOrderBy'
         sort:
           $ref: '#/components/schemas/ProductSort'
+    VariantLookupRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - ids
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+    VariantSummary:
+      type: object
+      required:
+        - id
+        - productSlug
+        - productName
+        - name
+        - sku
+        - price
+        - salePrice
+        - inStock
+        - imagePath
+      properties:
+        id:
+          type: string
+          format: uuid
+        productSlug:
+          type: string
+        productName:
+          type: string
+        name:
+          type: string
+          description: The variant's name, for example its colour and size.
+        sku:
+          type: string
+        price:
+          type: integer
+          description: Price in whole VND.
+        salePrice:
+          type: integer
+          nullable: true
+          description: Sale price in whole VND, or null when it is not on sale.
+        inStock:
+          type: boolean
+        imagePath:
+          type: string
+          nullable: true
+          description: Relative path of the first image the product page shows for this variant.
+    VariantLookupResponse:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariantSummary'
     ProductImage:
       type: object
       required:
@@ -713,6 +928,81 @@ components:
           enum:
             - true
           description: Only true is accepted. To change the default, set another address as default.
+    CartItemId:
+      type: string
+      format: uuid
+    CartQuantity:
+      type: integer
+      minimum: 1
+      maximum: 99
+    CartItem:
+      type: object
+      required:
+        - id
+        - variantId
+        - quantity
+        - variant
+      properties:
+        id:
+          $ref: '#/components/schemas/CartItemId'
+        variantId:
+          type: string
+          format: uuid
+        quantity:
+          $ref: '#/components/schemas/CartQuantity'
+        variant:
+          type: object
+          nullable: true
+          description: Current product details, or null when the variant is no longer sold.
+          allOf:
+            - $ref: '#/components/schemas/VariantSummary'
+    Cart:
+      type: object
+      required:
+        - items
+        - subtotal
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        subtotal:
+          type: integer
+          description: Whole VND for the lines that are in stock, at current prices.
+    CartItemCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - variantId
+        - quantity
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        quantity:
+          $ref: '#/components/schemas/CartQuantity'
+    CartLine:
+      type: object
+      required:
+        - id
+        - variantId
+        - quantity
+      properties:
+        id:
+          $ref: '#/components/schemas/CartItemId'
+        variantId:
+          type: string
+          format: uuid
+        quantity:
+          $ref: '#/components/schemas/CartQuantity'
+    CartItemUpdateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - quantity
+      properties:
+        quantity:
+          $ref: '#/components/schemas/CartQuantity'
   responses:
     BadRequest:
       description: The request is invalid. For a validation error, `details` lists each invalid field. A missing or non-JSON body also gets 400, without `details`.

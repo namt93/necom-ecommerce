@@ -12,6 +12,8 @@ tags:
     description: The signed-in user's profile.
   - name: Addresses
     description: The signed-in user's saved delivery addresses.
+  - name: Cart
+    description: The signed-in user's shopping cart.
 paths:
   /products:
     get:
@@ -19,6 +21,9 @@ paths:
   /products/search:
     post:
       $ref: ./resources/products/products_search.yml
+  /products/variants/lookup:
+    post:
+      $ref: ./resources/products/products_variants_lookup.yml
   /products/{slug}:
     get:
       $ref: ./resources/products/products_get.yml
@@ -37,6 +42,17 @@ paths:
       $ref: ./resources/addresses/addresses_update.yml
     delete:
       $ref: ./resources/addresses/addresses_delete.yml
+  /cart:
+    get:
+      $ref: ./resources/cart/cart_get.yml
+  /cart/items:
+    post:
+      $ref: ./resources/cart/cart_items_create.yml
+  /cart/items/{id}:
+    patch:
+      $ref: ./resources/cart/cart_items_update.yml
+    delete:
+      $ref: ./resources/cart/cart_items_delete.yml
 components:
   securitySchemes:
     bearerAuth:

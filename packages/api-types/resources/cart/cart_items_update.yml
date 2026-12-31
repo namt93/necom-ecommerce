@@ -1,0 +1,37 @@
+operationId: cart_items_update
+tags: [Cart]
+summary: Set a line's quantity
+description: Another user's line is a 404.
+security:
+  - bearerAuth: []
+parameters:
+  - name: id
+    in: path
+    required: true
+    schema:
+      $ref: ./models/CartItemId.yml
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        $ref: ./models/CartItemUpdateRequest.yml
+responses:
+  '200':
+    description: The updated line.
+    content:
+      application/json:
+        schema:
+          $ref: ./models/CartLine.yml
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '401':
+    $ref: ../../shared/responses/Unauthorized.yml
+  '404':
+    $ref: ../../shared/responses/NotFound.yml
+  '413':
+    $ref: ../../shared/responses/PayloadTooLarge.yml
+  '415':
+    $ref: ../../shared/responses/UnsupportedMediaType.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml

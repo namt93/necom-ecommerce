@@ -1,0 +1,35 @@
+operationId: cart_items_create
+tags: [Cart]
+summary: Add a variant to the cart
+description: Adds to the variant's line if it has one, capped at 99. A cart has at most 50 lines. A sold-out variant or a full cart is a 409.
+security:
+  - bearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        $ref: ./models/CartItemCreateRequest.yml
+responses:
+  '200':
+    description: The variant's line after adding.
+    content:
+      application/json:
+        schema:
+          $ref: ./models/CartLine.yml
+  '400':
+    $ref: ../../shared/responses/BadRequest.yml
+  '401':
+    $ref: ../../shared/responses/Unauthorized.yml
+  '404':
+    $ref: ../../shared/responses/NotFound.yml
+  '409':
+    $ref: ../../shared/responses/Conflict.yml
+  '413':
+    $ref: ../../shared/responses/PayloadTooLarge.yml
+  '415':
+    $ref: ../../shared/responses/UnsupportedMediaType.yml
+  '500':
+    $ref: ../../shared/responses/ServerError.yml
+  '502':
+    $ref: ../../shared/responses/BadGateway.yml

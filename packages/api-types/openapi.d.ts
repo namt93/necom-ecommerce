@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/products/variants/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look up variants by id
+         * @description Returns the current details of the given variants. Unknown ids and variants of inactive products are left out, and the order is not guaranteed.
+         */
+        post: operations["products_variants_lookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products/{slug}": {
         parameters: {
             query?: never;
@@ -136,6 +156,70 @@ export interface paths {
         patch: operations["addresses_update"];
         trace?: never;
     };
+    "/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the cart
+         * @description Lines are listed oldest first, with current product details.
+         */
+        get: operations["cart_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cart/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a variant to the cart
+         * @description Adds to the variant's line if it has one, capped at 99. A cart has at most 50 lines. A sold-out variant or a full cart is a 409.
+         */
+        post: operations["cart_items_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cart/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a line
+         * @description Another user's line is a 404.
+         */
+        delete: operations["cart_items_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Set a line's quantity
+         * @description Another user's line is a 404.
+         */
+        patch: operations["cart_items_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -214,6 +298,28 @@ export interface components {
             onSale?: true;
             orderBy?: components["schemas"]["ProductOrderBy"];
             sort?: components["schemas"]["ProductSort"];
+        };
+        VariantLookupRequest: {
+            ids: string[];
+        };
+        VariantSummary: {
+            /** Format: uuid */
+            id: string;
+            productSlug: string;
+            productName: string;
+            /** @description The variant's name, for example its colour and size. */
+            name: string;
+            sku: string;
+            /** @description Price in whole VND. */
+            price: number;
+            /** @description Sale price in whole VND, or null when it is not on sale. */
+            salePrice: number | null;
+            inStock: boolean;
+            /** @description Relative path of the first image the product page shows for this variant. */
+            imagePath: string | null;
+        };
+        VariantLookupResponse: {
+            items: components["schemas"]["VariantSummary"][];
         };
         ProductImage: {
             /** @description Relative path of the image. */
@@ -309,6 +415,36 @@ export interface components {
              * @enum {boolean}
              */
             isDefault?: true;
+        };
+        /** Format: uuid */
+        CartItemId: string;
+        CartQuantity: number;
+        CartItem: {
+            id: components["schemas"]["CartItemId"];
+            /** Format: uuid */
+            variantId: string;
+            quantity: components["schemas"]["CartQuantity"];
+            /** @description Current product details, or null when the variant is no longer sold. */
+            variant: components["schemas"]["VariantSummary"] | null;
+        };
+        Cart: {
+            items: components["schemas"]["CartItem"][];
+            /** @description Whole VND for the lines that are in stock, at current prices. */
+            subtotal: number;
+        };
+        CartItemCreateRequest: {
+            /** Format: uuid */
+            variantId: string;
+            quantity: components["schemas"]["CartQuantity"];
+        };
+        CartLine: {
+            id: components["schemas"]["CartItemId"];
+            /** Format: uuid */
+            variantId: string;
+            quantity: components["schemas"]["CartQuantity"];
+        };
+        CartItemUpdateRequest: {
+            quantity: components["schemas"]["CartQuantity"];
         };
     };
     responses: {
@@ -443,6 +579,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    products_variants_lookup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariantLookupRequest"];
+            };
+        };
+        responses: {
+            /** @description The variants that were found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantLookupResponse"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -628,6 +792,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Address"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    cart_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cart, empty when nothing was added. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["ServerError"];
+            502: components["responses"]["BadGateway"];
+        };
+    };
+    cart_items_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartItemCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The variant's line after adding. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartLine"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["ServerError"];
+            502: components["responses"]["BadGateway"];
+        };
+    };
+    cart_items_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["CartItemId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The line was removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    cart_items_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["CartItemId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartItemUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated line. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartLine"];
                 };
             };
             400: components["responses"]["BadRequest"];
