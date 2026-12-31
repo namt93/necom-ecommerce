@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { UNAUTHORIZED } from '@/constants/auth';
 import { COPY } from '@/constants/copy';
 import { ROUTE_NAMES } from '@/config/routeNames';
+import { QUANTITY_PARAM, VARIANT_PARAM } from '@/constants/productParams';
 import { useMutationAddCartItem } from '@/services/api/cart';
 import { useAuth } from '@/services/auth/useAuth';
 
@@ -17,25 +18,33 @@ export function useAddToCart() {
   const location = useLocation();
   const navigate = useNavigate();
   const addItem = useMutationAddCartItem();
-  const [toastOpen, setToastOpen] = useState(false);
-  const closeToast = () => setToastOpen(false);
+  const [toast, setToast] = useState<{ open: boolean; errorMessage: string | null }>({
+    open: false,
+    errorMessage: null,
+  });
+  const closeToast = () => setToast((current) => ({ ...current, open: false }));
 
   const add = (variantId: string, quantity: number) => {
+    const search = new URLSearchParams(location.search);
+    search.set(VARIANT_PARAM, variantId);
+    search.set(QUANTITY_PARAM, String(quantity));
+    const returnTo = { ...location, search: `?${search.toString()}` };
+
     if (!isAuthenticated) {
-      void navigate(ROUTE_NAMES.login, { state: { returnTo: location } });
+      void navigate(ROUTE_NAMES.login, { state: { returnTo } });
       return;
     }
     closeToast();
     addItem.mutate(
       { variantId, quantity },
       {
-        onSuccess: () => setToastOpen(true),
+        onSuccess: () => setToast({ open: true, errorMessage: null }),
         onError: (error) => {
           if (error.response?.status === UNAUTHORIZED) {
-            void login(`${location.pathname}${location.search}`);
+            void login(`${returnTo.pathname}${returnTo.search}`);
             return;
           }
-          setToastOpen(true);
+          setToast({ open: true, errorMessage: addErrorMessage(error.response?.data.error) });
         },
       }
     );
@@ -44,11 +53,7 @@ export function useAddToCart() {
   return {
     add,
     isBusy: isLoading || addItem.isPending,
-    toast: {
-      open: toastOpen,
-      errorMessage: addItem.isError ? addErrorMessage(addItem.error.response?.data.error) : null,
-      onClose: closeToast,
-    },
+    toast: { ...toast, onClose: closeToast },
   };
 }
 

@@ -29,7 +29,7 @@ beforeEach(() => {
   mockMutations();
 });
 
-const removeButton = (name = 'Áo thun') =>
+const removeButton = (name = 'Áo thun, Đen / M') =>
   screen.getByRole('button', { name: COPY.cart.removeLabel(name) });
 
 describe('CartLine', () => {
@@ -42,6 +42,18 @@ describe('CartLine', () => {
     );
     expect(screen.getByText('Đen / M')).toBeInTheDocument();
     expect(getByPrice(398000)).toBeInTheDocument();
+  });
+
+  it('tells two variants of one product apart', () => {
+    render(
+      <ul>
+        <CartLine item={makeCartItem()} />
+        <CartLine item={makeCartItem({ id: 'item-2' }, { name: 'Trắng / M' })} />
+      </ul>
+    );
+
+    expect(removeButton('Áo thun, Đen / M')).toBeInTheDocument();
+    expect(removeButton('Áo thun, Trắng / M')).toBeInTheDocument();
   });
 
   it('changes the quantity and removes the line', async () => {

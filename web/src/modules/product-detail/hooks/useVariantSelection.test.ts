@@ -302,6 +302,29 @@ describe('useVariantSelection', () => {
     });
   });
 
+  it('starts on the variant and quantity named in the URL', () => {
+    const { result } = renderHook(() => useVariantSelection(makeProductDetail()), {
+      route: '/products/ao-thun?variant=v2&quantity=3',
+    });
+
+    expect(result.current.variant?.id).toBe('v2');
+    expect(result.current.quantity).toBe(3);
+  });
+
+  it.each([
+    ['nope', 'abc', 1],
+    ['', '-4', 1],
+    ['nope', '2.7', 2],
+    ['nope', '1000', MAX_QUANTITY],
+  ])('ignores a bad variant "%s" and limits quantity "%s"', (variant, quantity, expected) => {
+    const { result } = renderHook(() => useVariantSelection(makeProductDetail()), {
+      route: `/products/ao-thun?variant=${variant}&quantity=${quantity}`,
+    });
+
+    expect(result.current.variant?.id).toBe('v3');
+    expect(result.current.quantity).toBe(expected);
+  });
+
   it('keeps the quantity between 1 and the maximum', () => {
     const { result } = renderHook(() => useVariantSelection(makeProductDetail()));
 

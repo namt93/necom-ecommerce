@@ -68,13 +68,36 @@ describe('useAddToCart', () => {
     expect(result.current.cart.toast.open).toBe(true);
   });
 
+  it('keeps the error text while closing and on retry, until the new answer', async () => {
+    failWith(502, 'Bad gateway');
+    const { result } = renderAdd();
+    act(() => result.current.cart.add('variant-1', 1));
+    await waitFor(() => expect(result.current.cart.toast.open).toBe(true));
+    server.use(
+      rest.post(apiUrls.cartItems, (_req, res, ctx) =>
+        res(ctx.json({ id: 'item-1', variantId: 'variant-1', quantity: 1 }))
+      )
+    );
+
+    act(() => result.current.cart.add('variant-1', 1));
+
+    expect(result.current.cart.toast).toMatchObject({
+      open: false,
+      errorMessage: COPY.productDetail.addError,
+    });
+    await waitFor(() => expect(result.current.cart.toast.open).toBe(true));
+    expect(result.current.cart.toast.errorMessage).toBeNull();
+  });
+
   it('logs in again when the token is rejected', async () => {
     failWith(401, 'Unauthorized');
     const { result } = renderAdd();
 
     act(() => result.current.cart.add('variant-1', 1));
 
-    await waitFor(() => expect(login).toHaveBeenCalledWith('/products/ao-thun'));
+    await waitFor(() =>
+      expect(login).toHaveBeenCalledWith('/products/ao-thun?variant=variant-1&quantity=1')
+    );
     expect(result.current.cart.toast.open).toBe(false);
   });
 
@@ -82,10 +105,12 @@ describe('useAddToCart', () => {
     jest.mocked(useAuth).mockReturnValue(authState());
     const { result } = renderAdd();
 
-    act(() => result.current.cart.add('variant-1', 1));
+    act(() => result.current.cart.add('variant-1', 3));
 
     expect(navigate).toHaveBeenCalledWith('/login', {
-      state: { returnTo: result.current.location },
+      state: {
+        returnTo: { ...result.current.location, search: '?variant=variant-1&quantity=3' },
+      },
     });
   });
 

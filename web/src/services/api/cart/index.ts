@@ -4,7 +4,7 @@ import { UNAUTHORIZED } from '@/constants/auth';
 import { useAuth } from '@/services/auth/useAuth';
 import { apiUrls, cartItemUrl, get, patch, post, remove } from '@/services/request';
 import type { AppQueryOptions } from '@/services/request';
-import type { Cart, CartItemCreateRequest, CartLine } from '@/types/cart';
+import type { Cart, CartItemCreateRequest, CartItemUpdateRequest, CartLine } from '@/types/cart';
 import type { ApiError } from '@/types/api';
 
 export function useQueryCart(options?: AppQueryOptions<Cart>) {
@@ -36,7 +36,7 @@ export function useMutationAddCartItem() {
 export function useMutationUpdateCartItem() {
   const onSettled = useRefreshCart();
 
-  return useMutation<CartLine, AxiosError, { id: string; quantity: number }>({
+  return useMutation<CartLine, AxiosError, CartItemUpdateRequest & { id: string }>({
     mutationFn: ({ id, quantity }) => patch<CartLine>(cartItemUrl(id), { quantity }),
     onSettled,
   });

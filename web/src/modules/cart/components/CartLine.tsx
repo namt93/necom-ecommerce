@@ -18,13 +18,14 @@ export function CartLine({ item }: Props) {
   const deleteItem = useMutationDeleteCartItem();
   const { variant, quantity } = item;
   const name = variant?.productName ?? COPY.cart.unavailable;
+  const label = [name, variant?.name].filter(Boolean).join(', ');
   const busy = updateItem.isPending || deleteItem.isPending;
   const link = variant && productPath(variant.productSlug);
 
   return (
     <Box
       component="li"
-      aria-label={name}
+      aria-label={label}
       sx={{
         display: 'grid',
         gridTemplateColumns: { xs: '88px 1fr', sm: '112px 1fr auto' },
@@ -70,13 +71,13 @@ export function CartLine({ item }: Props) {
             <QuantityStepper
               quantity={quantity}
               onChange={(next) => updateItem.mutate({ id: item.id, quantity: next })}
-              label={COPY.cart.quantityLabel(name)}
+              label={COPY.cart.quantityLabel(label)}
               disabled={busy}
             />
           )}
           <Button
             color="inherit"
-            aria-label={COPY.cart.removeLabel(name)}
+            aria-label={COPY.cart.removeLabel(label)}
             disabled={busy}
             onClick={() => deleteItem.mutate(item.id)}
           >
